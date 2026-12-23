@@ -1,0 +1,20 @@
+{
+  "name": "knuellwurf",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Papierknäuel mit der bloßen Hand in den Papierkorb werfen, in einer einzigen HTML-Datei",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/start.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "0.10.35",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

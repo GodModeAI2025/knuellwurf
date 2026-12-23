@@ -1,0 +1,4 @@
+node_modules/
+tests/bilder/
+scripts/bilder/
+.DS_Store

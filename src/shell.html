@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Papier zerknüllen, zielen, werfen: mit der bloßen Hand vor der Webcam. Eine einzige Datei, nichts verlässt das Gerät.">
+<meta name="theme-color" content="#20292d">
+<title>Knüllwurf</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 14h18l-3 16H10z' fill='%23577883'/%3E%3Cpath d='M10 3l7-2 7 4 1 6-5 5-9-1-4-6z' fill='%23fff' stroke='%23889'/%3E%3Cpath d='M11 4l5 5 7-3M16 9l-3 5M16 9l5 5' fill='none' stroke='%23889'/%3E%3C/svg%3E">
+<style>{{STYLE}}</style>
+</head>
+<body>
+<noscript><p>Knüllwurf braucht JavaScript.</p></noscript>
+<main>
+  <h1>Knüllwurf</h1>
+  <div id="stage" tabindex="0" role="application" aria-label="Raum mit Papierkorb" aria-describedby="keys"><canvas id="back" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas><div id="flash" aria-hidden="true"></div></div>
+  <p id="keys" hidden>Pfeiltasten links und rechts zielen, mit Umschalttaste in großen Schritten. Leertaste oder Eingabetaste wirft.</p>
+  <section id="score" aria-label="Spielstand"></section>
+  <section id="play" aria-label="Kamera und Steuerung">
+    <div id="view" aria-hidden="true" hidden><video id="video" muted playsinline></video><canvas id="hand"></canvas></div>
+    <p id="status" role="status"></p>
+    <label class="easy"><input id="easy" type="checkbox"><span><b>Easy Mode</b>Zeigt die Linie, die trotz Wind trifft, und hilft ein wenig nach.</span></label>
+    <label class="easy" id="self" hidden><input id="mirror" type="checkbox"><span><b>Kamerabild zeigen</b>Hilft, wenn deine Hand nicht erkannt wird.</span></label>
+    <fieldset id="tones" hidden><legend>Hautton deiner Hand im Spiel</legend><p>„Auto“ schätzt den Ton nur grob aus dem Kamerabild. Dunkle Haut gerät dabei oft zu hell. Passt er nicht, wähl ihn selbst.</p></fieldset>
+    <p id="plain" hidden>Dein Browser nutzt keine Grafikkarte, darum siehst du einen Handschuh. Werfen geht genauso.</p>
+    <button id="camera" class="main" type="button">Kamera an</button>
+  </section>
+  <section id="more">
+    <fieldset id="rooms" aria-label="Raum">{{ROOMS}}</fieldset>
+    <details>
+      <summary>Wurf einstellen</summary>
+      <p>Beim ersten Mal misst das Spiel mit drei Probewürfen, wie schnell und in welche Richtung dein Arm von allein schwingt. Sitzt du anders als sonst oder wirft jemand anderes, wirf dich neu ein.</p>
+      <button id="again" type="button">Neu einwerfen</button>
+      <p>Reagiert das Spiel falsch auf deine Hand? Dann sichere die letzten 20 Sekunden gleich danach als Datei. Sie enthält als Zahlen die Punkte deiner Hand, Zeiten und was das Spiel daraus erkannt hat, kein Bild und keinen Hautton. Sie bleibt auf deinem Gerät.</p>
+      <button id="trace" type="button">Handbewegung sichern</button>
+    </details>
+    <details>
+      <summary>So wirfst du</summary>
+      <p><b>Mit der Hand:</b> Zeig der Kamera deine offene Hand, dann erscheint sie im Raum. Sie bewegt sich wie deine: zur Seite, nach oben und, wenn du den Arm zum Bildschirm streckst, in den Raum hinein. Das Knäuel liegt vor dir auf dem Tisch. Greif danach und schließ die Hand. Schwing den Arm zum Eimer und öffne dabei die Hand. Die Richtung des Schwungs bestimmt, wohin es fliegt, das Tempo, wie weit. Öffnest du die Hand in Ruhe, fällt es nur herunter.</p>
+      <p><b>Mit Maus oder Finger:</b> Nimm das Knäuel, wisch mit Schwung zum Eimer und lass los.</p>
+      <p><b>Mit der Tastatur:</b> Pfeiltasten zielen, mit Umschalttaste in großen Schritten. Leertaste oder Eingabetaste wirft, immer mit passender Kraft.</p>
+      <p><b>Wind:</b> Der Ventilator treibt das Papier zur Seite, je höher die Zahl, desto weiter. Im Easy Mode zeigt die goldene Linie, wohin du dagegenhalten musst, und ein fast richtiger Wurf rutscht noch hinein. Ohne ihn zählt genau, was du wirfst.</p>
+      <p><b>Serie:</b> Jeder Treffer zählt eins, ein Fehlwurf setzt auf null. Fallenlassen zählt nicht. Jeder Raum hat seinen eigenen Rekord, mit und ohne Easy Mode getrennt.</p>
+    </details>
+    <details>
+      <summary>Datenschutz und Lizenzen</summary>
+      <p>Das Kamerabild wird nur auf diesem Gerät ausgewertet, weder gespeichert noch verschickt. Nach dem Laden ruft die Seite nichts mehr aus dem Netz ab. Ihre eigene Sicherheitsregel sperrt solche Abrufe. Steht der Hautton auf „Auto“, schätzt das Spiel ihn beim Spielen aus dem Kamerabild und merkt ihn sich nicht. Nur eine Stufe, die du selbst wählst, bleibt gespeichert. Wechselst du den Tab, geht die Kamera aus. Rekorde und Einstellungen bleiben in diesem Browser.</p>
+      <p>Handerkennung: MediaPipe Tasks Vision 0.10.35 und das Modell Hand Landmarker (float16), Copyright The MediaPipe Authors, Apache-Lizenz 2.0. WebAssembly-Teil und Modell sind unverändert, das JavaScript wurde beim Bau zusammengefasst und verkleinert. Die Hand im Raum beruht auf dem Handmodell aus WebXR Input Profiles 1.0.20, Copyright 2019 Amazon, MIT-Lizenz. Sie wurde verfeinert und hat Haut und Ärmel bekommen.</p>
+      <details><summary>Lizenztexte aller Bestandteile</summary><pre tabindex="0" role="region" aria-label="Lizenztexte" lang="en">{{LICENSE}}</pre></details>
+    </details>
+  </section>
+</main>
+<script type="text/plain" id="wasm">{{WASM}}</script>
+<script type="text/plain" id="modell">{{MODEL}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
