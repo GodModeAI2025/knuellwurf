@@ -1,9 +1,7 @@
 // Aus Handpunkten werden Greifen, Halten und Werfen. Ohne Browser prüfbar. Strecken in Metern, Zeiten in Millisekunden.
 export const LOST = 900;   // so lange darf eine haltende Hand aus dem Bild sein
-const GONE = 110;          // so lange ohne Hand, dann gilt ein Schwung als losgelassen. Ein, zwei verlorene Bilder sind normal
+const GONE = 110;          // so lange ohne Hand, dann ist sie weg. Ein, zwei verlorene Bilder sind normal
 const SWING = 0.45;        // m/s, langsamer ist es Fallenlassen, kein Wurf. Aus dem Handgelenk sind es etwa 0,8, aus dem Arm 1 bis 3
-const SURE = 2.6;          // m/s, so ein Schwung gilt auch mit geschlossener Hand, bei lockerer Hand reicht LOOSE
-const LOOSE = 1;
 const CHANGE = 0.28;       // so weit muss sich die Hand gegenüber eben öffnen oder schließen, 0 = Faust, 1 = flach
 const EARLY = 250;         // ms nach dem Griff
 const SINKS = 0.15;        // m/s abwärts, darüber lässt jemand den Arm sinken
@@ -26,20 +24,24 @@ export function measure(image, world, aspect) {
 }
 
 // Schnellste Stelle der Bewegung kurz vor dem Zeitpunkt. right zeigt im Spiegelbild, ahead ist der Anteil nach oben und zur Kamera hin.
-// Ausholen nach unten oder hinten zählt nicht.
+// Ausholen nach unten oder hinten zählt nicht. pace ist das Tempo, mit dem geworfen wird: Die Tiefe schwankt am stärksten und geht darin nur halb ein.
+// Eine Gerade durch die letzten Bilder vor dem Loslassen wäre schlechter, denn die Hand öffnet sich oft erst beim Abbremsen.
 export function motion(track, until, from = until) {
-  const list = track.filter((p) => p.t <= until && p.t >= from - 280);
-  let best = null;
+  const list = track.filter((p) => p.t <= until && p.t >= from - 200);
+  let best = null, pace = 0;
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j], time = (b.t - a.t) / 1000;
-    if (time < 0.045 && j + 1 < list.length) continue;
-    if (time > 0.13 && j > i + 1) break; // über eine Lücke hinweg zählt das Nachbarbild trotzdem
+    // Nachbarbilder reichen ab 60 ms, sonst sähe eine Kamera mit 15 Bildern nur jedes zweite und ein kurzer fester Schwung verschwände im Mittel. Das letzte Paar darf kürzer sein, weil vor dem Loslassen manchmal nur zwei Bilder da sind.
+    if (time < (j + 1 === list.length ? 0.03 : j === i + 1 ? 0.06 : 0.08)) continue;
+    if (time > 0.16 && j > i + 1) break; // über eine Lücke hinweg zählt das Nachbarbild trotzdem
     const scale = (a.scale + b.scale) / 2, right = (b.x - a.x) / scale / time, up = (a.y - b.y) / scale / time, near = (a.far - b.far) / time;
     // Die Größe im Bild schwankt auch bei ruhiger Hand, darum zählt die Tiefe nur zusammen mit sichtbarer Bewegung.
-    const ahead = Math.hypot(Math.max(up, 0), Math.min(Math.max(near, 0), 2 * Math.hypot(right, up))), speed = Math.hypot(right, ahead);
-    if (speed < 14 && !(best?.speed >= speed)) best = { t: b.t, right, ahead, speed }; // schneller ist keine Hand, sondern eine Verwechslung
+    const rise = Math.max(up, 0), deep = Math.min(Math.max(near, 0), 2 * Math.hypot(right, up)), ahead = Math.hypot(rise, deep), speed = Math.hypot(right, ahead);
+    if (speed >= 14) continue; // So schnell ist keine Hand, das ist eine Verwechslung.
+    pace = Math.max(pace, Math.hypot(right, rise, deep / 2));
+    if (!(best?.speed >= speed)) best = { right, ahead, speed };
   }
-  return best;
+  return best && { ...best, pace };
 }
 
 const forward = (swing, least) => swing?.speed >= least && swing.ahead > swing.speed * 0.4;
@@ -63,17 +65,15 @@ export class Thrower {
     if (h.t < t) { // Im Schwung verwischt die Hand oder verlässt das Bild.
       if (t - h.t < GONE) return null;
       // Wer den Arm sinken lässt, wirft nicht, auch wenn die Hand dabei größer wirkt. Kurz nach dem Griff war auch der keiner: Die Finger sind nur zu einer Faust verwischt.
-      // Ging es kurz vorher sichtbar nach oben, ist das Sinken nur der Durchschwung.
-      if (h.way.y > SINKS && !forward(motion(this.track.map((p) => ({ ...p, far: 0 })), h.t), 1.2)) return h.t - this.taken < EARLY ? this.end({ type: 'lost' }) : null;
-      const swing = motion(this.track, h.t);
-      return forward(swing, 0.7) || h.next === 'open' ? this.let(swing) : null;
+      if (h.way.y > SINKS) return h.t - this.taken < EARLY ? this.end({ type: 'lost' }) : null;
+      // Geschlossen verschwunden: Ob sie losgelassen hat, zeigt sich erst, wenn sie wiederkommt.
+      return h.next === 'open' ? this.let(motion(this.track, h.t)) : null;
     }
     this.follow(h);
+    // Offen wiedergekommen: Geworfen hat sie dort, wo sie verschwand. Nach einer kurzen Lücke zählt der Weg darüber hinweg mit.
+    if (h.shape === 'open' && h.since - h.back < 100) return this.let(motion(this.track, h.back - h.away.t < 250 ? h.back : h.away.t, h.away.t), h.away);
     // Losgelassen hat sie beim ersten offenen Bild, bestätigt ist es bei langsamer Erkennung erst viel später.
-    if (h.shape === 'open') return this.let(motion(this.track, t, h.since));
-    // Der Arm hat kräftig geschwungen und bremst schon: Das Knäuel ist weg, auch wenn die Finger noch zu wirken.
-    const swing = motion(this.track, t), now = motion(this.track.slice(-3), t);
-    return forward(swing, h.calm > h.mark + 0.2 ? LOOSE : SURE) && t - swing.t >= 60 && now?.speed < swing.speed * 0.45 ? this.let(swing) : null;
+    return h.shape === 'open' ? this.let(motion(this.track, t, h.since)) : null;
   }
   // Welche Hand zu sehen ist: die mit dem Knäuel, sonst bleibt es bei der bisherigen. Fehlt sie länger, kommt die, die dem Knäuel am nächsten ist.
   shown(last, apart) {
@@ -81,9 +81,8 @@ export class Thrower {
     return this.hands.filter((h) => !h.missed).sort((a, b) => apart(a) - apart(b))[0];
   }
   follow({ t, x, y, scale, far }) { this.track.push({ t, x, y, scale, far }); if (this.track.length > 40) this.track.shift(); }
-  let(swing) {
-    const { x, y, deep, home } = this.held;
-    return this.end(forward(swing, SWING) ? { type: 'throw', x, y, deep, home, ...swing } : { type: 'drop', slow: this.gap > 250 });
+  let(swing, { x, y, deep } = this.held) {
+    return this.end(forward(swing, SWING) ? { type: 'throw', x, y, deep, home: this.held.home, right: swing.right, ahead: swing.ahead, speed: swing.pace } : { type: 'drop', slow: this.gap > 250 });
   }
   end(event) { this.held = null; return event; }
 
@@ -95,7 +94,7 @@ export class Thrower {
       const d = Math.hypot(h.x - s.x, h.y - s.y);
       // Eine rechte Hand wird keine linke. Nur wenn sie ohne Lücke fast am selben Ort bleibt, hat sich die Erkennung vertan.
       const other = h.side && s.side && h.side !== s.side;
-      if (other ? !h.missed && d < 0.15 : d < Math.max(0.7, 0.35 + (t - h.t) / 1000)) pairs.push({ d, h, s });
+      if (other ? !h.missed && d < 0.15 : d < Math.max(0.7, 0.35 + 3 * (t - h.t) / 1000)) pairs.push({ d, h, s });
     }
     for (const h of this.hands) h.taking = false;
     // Eben erst aufgetauchte Hände wählen zuletzt, sonst nimmt nach einem falsch erkannten Bild eine Scheinhand der echten den Platz weg.
@@ -119,6 +118,7 @@ export class Thrower {
     const next = !h.shape ? (s.open > 0.45 ? 'open' : 'closed')
       : h.shape === 'open' ? (s.open < 0.12 || (s.open < h.mark - CHANGE && s.open < 0.7) ? 'closed' : 'open')
         : (s.open > 0.85 || (s.open > h.mark + CHANGE && s.open > 0.3) ? 'open' : 'closed');
+    if (h.missed && t - h.t >= GONE) { h.away = { t: h.t, x: h.x, y: h.y, deep: h.deep }; h.back = t; }
     h.missed = false;
     // Ein einzelnes schlecht erkanntes Bild schätzt die Größe falsch, darum folgt die Tiefe nur ruhig. Fürs Werfen zählt weiter jedes Bild.
     h.deep += (s.far - h.deep) * (1 - Math.exp((h.t - t) / 90));
@@ -129,7 +129,7 @@ export class Thrower {
     const [from] = h.path, time = (t - from.t) * s.scale / 1000 || Infinity; h.way = { x: (s.x - from.x) / time, y: (s.y - from.y) / time };
     h.count = next === h.next ? h.count + 1 : 1;
     if (h.count === 1) h.since = t;
-    Object.assign(h, s, { t, next, calm });
+    Object.assign(h, s, { t, next });
     // Erst das zweite gleiche Bild zählt, einzelne Ausreißer nicht.
     if (h.count < 2 || next === h.shape) return;
     // Greifen kann nur eine Hand, die vorher offen zu sehen war. Eine Hand, die ein Telefon hält, greift nie.

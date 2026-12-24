@@ -4,7 +4,7 @@ Papier zerknüllen, zielen, werfen. Die Webcam sieht deiner Hand zu, der Ventila
 
 **[Knüllwurf spielen](https://godmodeai2025.github.io/knuellwurf/)**
 
-![Büro mit Papierkorb und Ventilator. Vorn über dem Tisch hält eine Hand das Knäuel, eine goldene Linie zeigt die Bahn in den Eimer](docs/spiel.jpg)
+![Büro mit Papierkorb und Ventilator. Vorn über dem Tisch hält eine Hand das Knäuel, goldene Pfeile zeigen, wohin sie schwingen muss, eine goldene Linie die Bahn in den Eimer](docs/spiel.jpg)
 
 ## Spielen
 
@@ -12,23 +12,31 @@ Die Seite oben öffnen oder `index.html` herunterladen und doppelklicken. Dann �
 
 1. Zeig der Kamera deine offene Hand. Sie erscheint im Raum und bewegt sich dort wie deine echte, auch nach vorn.
 2. Vor dir auf dem Tisch liegt ein Knäuel. Greif hin und schließ die Hand, locker reicht.
-3. Schwing den Arm zum Eimer und öffne dabei die Hand. Wohin der Schwung zeigt, dahin fliegt das Papier, und je schneller er ist, desto weiter.
+3. Schwing den Arm nach oben und öffne dabei die Hand. Gerade hoch heißt geradeaus in den Raum, nach links geneigt heißt nach links, und je schneller du schwingst, desto weiter fliegt das Papier. Ein zu schwacher Wurf landet davor, ein zu fester dahinter.
 
-Beim ersten Mal wirfst du dreimal zur Probe. Daran merkt sich das Spiel, wie schnell und in welche Richtung dein Arm von allein schwingt, danach zählt es. Öffnest du die Hand in Ruhe, fällt das Knäuel nur auf den Tisch, ohne Fehlwurf. Auch wer den Arm mit dem Knäuel sinken lässt, wirft nicht.
+Öffnest du die Hand in Ruhe, fällt das Knäuel nur auf den Tisch, ohne Fehlwurf. Auch wer den Arm mit dem Knäuel sinken lässt, wirft nicht.
 
-Ohne Kamera nimmst du es mit Maus oder Finger, wischst mit Schwung zum Eimer und lässt los. Mit der Tastatur zielen die Pfeiltasten und die Leertaste wirft.
+Ohne Kamera nimmst du es mit Maus oder Finger, wischst mit Schwung nach oben und lässt los. Mit der Tastatur zielen die Pfeiltasten und die Leertaste wirft, immer mit passender Kraft.
 
-**Wind.** Bei jedem Wurf bläst der Ventilator anders. Die Zahl über ihm sagt, wie stark, die Bänder am Gitter zeigen die Richtung. Je höher die Zahl, desto weiter musst du dagegenhalten.
+**Nach dem Wurf** steht oben im Bild, was gemessen wurde und was nötig war, zum Beispiel „Schwung 1,4 m/s, nötig etwa 1,8“, dazu die Richtung in Grad. Weiß ist dein Wurf, Gold das Nötige. Bei einem Treffer wird auch dein Balken golden. Bei Maus und Finger steht der Schwung in Prozent da, 100 ist genau richtig.
 
-**Easy Mode.** Zeigt die Linie, die trotz Wind trifft, und zieht einen fast richtigen Wurf ein Stück zur Mitte. Er ist anfangs an. Ohne ihn zählt genau, was du wirfst.
+**Richtung.** Gerade nach oben geschwungen heißt geradeaus in den Raum, egal wo die Hand gerade ist. Das gilt für Maus und Finger genauso. Ziel also nicht schräg auf den Eimer im Bild: Hältst du das Knäuel neben der Bildmitte, sieht der Weg dorthin viel schräger aus, als du werfen musst.
 
-**Räume.** Büro, Wartehalle und Keller. Der Eimer steht jedes Mal weiter weg, der Wind wird stärker. Jeder Raum führt seinen eigenen Rekord, mit und ohne Easy Mode getrennt.
+**Einwerfen.** Beim ersten Mal wirfst du dreimal zur Probe, ohne Wind und ohne Hilfe. Auch diese Würfe fliegen so, wie du sie wirfst. Das Spiel merkt sich daran deinen üblichen Schwung, danach zählt es. Waren die drei sehr verschieden schnell, sagt es das und lässt dich weiter einwerfen. Zeigen alle drei ähnlich weit zur selben Seite, etwa weil die Kamera schräg steht, rechnet es das ab da heraus, höchstens 10 Grad, und nennt dir den Winkel.
 
-**Serie.** Jeder Treffer zählt eins, ein Fehlwurf setzt auf null. Der Wurf steht mit dem Loslassen fest, Neuladen rettet ihn nicht.
+**Wind.** Bei jedem Wurf bläst der Ventilator anders. Die Zahl über ihm sagt, wie stark, und den Luftstrahl siehst du als helle Schlieren vor dem Eimer. Mit der Entfernung wird er breiter und schwächer. Dein Knäuel fliegt erst fast gerade, dann erfasst es der Strahl und drückt es weg, am Boden rollt es noch weiter. Halt dagegen. Weil der Ventilator schräg zu dir steht, bremst er das Papier auch, bei starkem Wind brauchst du also etwas mehr Schwung.
+
+**Easy Mode.** Goldene Pfeile am Knäuel zeigen, in welche Richtung du schwingen musst, damit es trotz Wind trifft. Die dünne Linie zeigt den Flug, der dabei herauskommt. Schwing nicht der Linie nach: Neben der Bildmitte und bei Wind in Wartehalle und Keller zeigt sie im Bild woandershin als die Pfeile, und du wirfst daneben. Kraft und Richtung deines Wurfs zieht der Easy Mode ein Stück zum Treffer hin, nie mehr als zur Hälfte. Der Wind wirkt trotzdem voll. Er ist anfangs an. Ohne ihn hilft nichts nach.
+
+**Räume.** Büro, Wartehalle und Keller. Der Eimer steht jedes Mal weiter weg, du brauchst mehr Schwung, und der Wind wird stärker. Jeder Raum führt seinen eigenen Rekord, mit und ohne Easy Mode getrennt.
+
+**Serie.** Jeder Treffer zählt eins, ein Fehlwurf setzt auf null. Der Wurf steht mit dem Loslassen fest, Neuladen rettet ihn nicht. Seit Version 1.1 zählen Serie und Rekord neu, denn vorher war Treffen viel leichter. Die alten Werte bleiben im Browser liegen.
 
 ### Wenn es hakt
 
+- **Das Knäuel fliegt seitlich vorbei:** Vergleich oben im Bild Weiß mit Gold. Steht Gold links, hättest du weiter nach links werfen müssen, meist wegen des Winds. Oder du hast schräg auf den Eimer im Bild gezielt, siehe „Richtung“.
 - **Würfe gehen immer zu weit, zu kurz oder zur selben Seite:** Unter „Wurf einstellen“ neu einwerfen. Das hilft auch, wenn jemand anderes spielt oder du anders sitzt.
+- **Du hast geworfen, aber das Knäuel liegt wieder auf dem Tisch:** Deine Hand war beim Loslassen nicht im Bild und kam nicht gleich offen zurück. Ob du losgelassen hast, kann das Spiel dann nicht wissen, und raten soll es nicht. Setz dich etwas weiter weg oder schwing kürzer.
 - **Greifen oder Werfen wird falsch erkannt:** Dort gleich danach „Handbewegung sichern“. Die Datei enthält als Zahlen die Handpunkte der letzten 20 Sekunden, die Zeiten dazu, linke oder rechte Hand und was das Spiel daraus erkannt hat. Bild und Hautton sind nicht dabei. Damit lässt sich der Fehler nachstellen.
 - **Die Hand im Spiel hat den falschen Hautton:** „Auto“ schätzt ihn nur grob aus dem Kamerabild. Dunkle Haut gerät dabei oft zu hell, vor allem vor grauem oder dunklem Hintergrund, denn ohne etwas Weißes im Bild lässt sich Licht nicht von Hautfarbe trennen. Bei laufender Kamera kannst du stattdessen eine von sieben Stufen wählen.
 - **Statt deiner Hand erscheint ein weißer Handschuh:** Der Browser zeichnet ohne Grafikkarte, dafür ist die Hand in 3D zu aufwendig. Werfen geht genauso, die Auswahl für den Hautton fällt weg.
@@ -36,6 +44,14 @@ Ohne Kamera nimmst du es mit Maus oder Finger, wischst mit Schwung zum Eimer und
 - **„Es kommen zu wenige Bilder deiner Hand an“:** Dann ist das Gerät für die Handerkennung zu langsam. Mit Maus, Finger oder Tastatur geht es besser.
 - **Du willst sehen, was die Kamera sieht:** Bei laufender Kamera „Kamerabild zeigen“ anhaken. Ab Werk ist das Bild aus.
 - **Der Browser gibt die Kamera für eine Datei nicht frei:** `npm start` ausführen und http://localhost:8123 öffnen.
+
+## Was die Kamera nicht messen kann
+
+- **Wie steil du wirfst.** Den Winkel nach oben trifft die Messung viel zu ungenau. Darum fliegt jedes Knäuel gleich steil los, egal ob du hoch oder flach schwingst.
+- **Das genaue Tempo.** In nachgebildeten Würfen schwankt es um knapp ein Fünftel, die Richtung um gut 2 Grad. Bei echten Händen auf Videos waren es bis zu 5 Grad. Ein kleiner Unterschied im Tempo zählt darum halb, ein großer ganz.
+- **Was außerhalb des Bilds passiert.** Lässt du los, wenn die Kamera deine Hand nicht sieht, ist es nur ein Wurf, wenn sie binnen knapp einer Sekunde offen zurückkommt.
+
+Auch ein guter Wurf geht deshalb öfter daneben. Durchgerechnet mit diesen Fehlern trifft jemand mit ruhigem Arm im Büro mit Easy Mode etwa vier von zehn Würfen, ohne etwa zwei. In der Wartehalle und im Keller ist es deutlich schwerer.
 
 ## Was mit dem Kamerabild passiert
 
@@ -54,9 +70,9 @@ npm run test:ui    # Chromium, Firefox, WebKit mit nachgestellter Kamera
 | Datei | Inhalt |
 |---|---|
 | `src/raum.js` | Maße der Räume, Umrechnung von Metern ins Bild |
-| `src/flug.js` | Flug, Wind, Abprallen, Treffer |
+| `src/flug.js` | Flug, Luftstrahl, Abprallen, Treffer |
 | `src/spiel.js` | Serie, Rekord, Wind je Wurf |
-| `src/bild.js` | zeichnet Tisch, Hand, Knäuel, Schatten, Ventilator und Flugbahn über die Räume |
+| `src/bild.js` | zeichnet Tisch, Hand, Knäuel, Schatten, Ventilator, Luftstrahl und Flugbahn über die Räume |
 | `src/hand.js`, `src/kamera.js` | Kamera und Handerkennung |
 | `src/gesture.js` | greifen, halten, schwingen, loslassen |
 | `src/gleiten.js` | wie die gezeichnete Hand der erkannten folgt |
@@ -64,7 +80,7 @@ npm run test:ui    # Chromium, Firefox, WebKit mit nachgestellter Kamera
 | `src/handbild.js` | zeichnet Hand und Ärmel mit WebGL |
 | `src/haut.js` | Hautton aus dem Kamerabild |
 | `src/grafik.js` | ob der Browser eine Grafikkarte nutzt |
-| `src/schwung.js` | vom Schwung zu Kraft und Richtung, Einwerfen |
+| `src/schwung.js` | vom Schwung zu Kraft und Richtung, Einwerfen, Rückmeldung |
 | `src/app.js` | Oberfläche |
 | `raum/` | die gerechneten Bilder |
 | `modell/hand/` | Handmodell mit Texturen für Haut und Ärmel |
@@ -80,7 +96,9 @@ Die fertigen Bilder und das Handmodell liegen bei, zum Spielen und Bauen braucht
 
 ### Was geprüft ist und was nicht
 
-Die Browserprüfung schwingt Handfotos aus den MediaPipe-Testdaten durch das Kamerabild, lässt die echte Erkennung mitlesen und wirft so Knäuel in den Eimer. Die Schwellen fürs Greifen und Werfen sind an Bewegungen echter Hände aus frei lizenzierten Videos abgeglichen. Auf echten Telefonen und bei schlechtem Licht ist das Spiel noch nicht ausprobiert.
+Die Browserprüfung schwingt Handfotos aus den MediaPipe-Testdaten durch das Kamerabild, lässt die echte Erkennung mitlesen und wirft so Knäuel in den Eimer. Die Schwellen fürs Greifen und Werfen sind an Bewegungen echter Hände aus frei lizenzierten Videos abgeglichen. An denselben Aufnahmen ist gemessen, wie stark die erkannten Handpunkte zittern. Daraus stammen die Zahlen im Abschnitt „Was die Kamera nicht messen kann“.
+
+Auf echten Telefonen und bei schlechtem Licht ist das Spiel noch nicht ausprobiert.
 
 Die Handerkennung bleibt bei MediaPipe 0.10.35, weil die Bibliothek ab Fassung 1.x Nutzungsdaten an Google schickt. `scripts/build.mjs` bricht ab, wenn dieser Teil auftaucht.
 

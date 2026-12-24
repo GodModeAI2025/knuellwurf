@@ -1,6 +1,6 @@
 {
   "name": "knuellwurf",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "private": true,
   "description": "Papierknäuel mit der bloßen Hand in den Papierkorb werfen, in einer einzigen HTML-Datei",

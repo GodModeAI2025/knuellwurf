@@ -2,10 +2,11 @@
 // Die Bilder in raum/ sind mit genau diesen Zahlen gerechnet. Wer hier etwas ändert, muss sie neu rechnen.
 export const EYE = 1.5, BALL = 0.055;
 export const BIN = { top: 0.17, bottom: 0.125, height: 0.4 };
+// swing: so viel mehr Schwung als im Büro braucht es bis zum Eimer. Mit den Bildern hat das nichts zu tun.
 export const ROOMS = {
-  buero: { name: 'Büro', far: 2.6, pitch: 17, view: 46, time: 0.95, wind: 3, desk: 0.95 },
-  halle: { name: 'Wartehalle', far: 4, pitch: 13, view: 43, time: 1.05, wind: 4.5, desk: 1.04 },
-  keller: { name: 'Keller', far: 5.6, pitch: 10.5, view: 40, time: 1.15, wind: 6, desk: 1.1 },
+  buero: { name: 'Büro', far: 2.6, pitch: 17, view: 46, time: 0.95, wind: 3, swing: 1, desk: 0.95 },
+  halle: { name: 'Wartehalle', far: 4, pitch: 13, view: 43, time: 1.05, wind: 4.5, swing: 1.3, desk: 1.04 },
+  keller: { name: 'Keller', far: 5.6, pitch: 10.5, view: 40, time: 1.15, wind: 6, swing: 1.6, desk: 1.1 },
 };
 export const ARM = 0.76; // so weit vor den Augen liegt das nächste Knäuel auf dem Tisch (Höhe desk), dort ist auch die Hand, wenn der Arm ruht
 export const FAN = { x: 0.62, y: 0.62, back: 0.15, radius: 0.24 }; // Nabe, Abstand vor dem Eimer, Radius des Korbs

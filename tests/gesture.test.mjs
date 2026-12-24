@@ -48,6 +48,7 @@ test('Hand in Ruhe geöffnet: fallen gelassen, kein Wurf', () => {
   for (const fps of [12, 30, 60]) assert.equal(run([...grab, still(400, OPEN)], { fps }).types, 'take drop', `${fps} Bilder`);
   for (let n = 0; n < 100; n++) assert.equal(run([...grab, still(400, OPEN)], { shake: 1 }).types, 'take drop');
 });
+test('erst nach dem Schwung geöffnet: fallen gelassen', () => { for (const fps of [15, 30, 60]) assert.equal(run([...grab, swing(200, [0, 0], [0, 0.5]), still(160, SHUT, cx, cy - 1), still(300, OPEN, cx, cy - 1)], { fps }).types, 'take drop', `${fps} Bilder`); });
 test('Ausholen und zur Schulter heben wirft noch nicht', () => {
   for (const fps of [15, 30, 60]) {
     const back = swing(350, [0, 0], [0, -0.35]), lift = swing(400, [0, 0], [0.05, 0.4]), hold = still(300, SHUT, cx + 0.05 * SCALE, cy - 0.4 * SCALE);
@@ -57,29 +58,44 @@ test('Ausholen und zur Schulter heben wirft noch nicht', () => {
     assert.equal(run([...grab, swing(250, [0, 0], [0, -0.35]), none(300), still(300, SHUT, cx, cy + 0.7)], { fps }).types, 'take', `nach unten aus dem Bild bei ${fps}`);
   }
 });
-test('verwischte oder verschwundene Hand im Schwung ist ein Wurf', () => {
-  for (const fps of [24, 30, 60]) {
-    const { events, types } = run([...grab, swing(300, [0, 0], [0.06, 0.4], { hide: [0.55, 2] }), none(200)], { fps });
-    assert.equal(types, 'take throw', `${fps} Bilder`); near(events[1].right / events[1].ahead, 0.15, 0.02);
-    assert.equal(run([...grab, swing(300, [0, 0], [0.06, 0.4], { hide: [0.3, 0.8], let: 0.6 }), still(300, OPEN, cx + 0.12, cy - 0.8)], { fps }).types, 'take throw', `Mitte fehlt bei ${fps}`);
+test('Hand verschwindet geschlossen im Schwung: Erst wenn sie offen wiederkommt, war es ein Wurf', () => {
+  const gone = swing(300, [0, 0], [0.06, 0.4], { hide: [0.55, 2] }), back = (wait, open) => still(300, open, cx + 0.3, cy + (wait ? 0.5 : 0.2)); // Nach einer Lücke darf sie ganz woanders sein.
+  for (const fps of [24, 30, 60]) for (const wait of [0, 250, 500]) {
+    const at = (open) => back(wait, open);
+    const { events, types } = run([...grab, gone, none(wait), at(OPEN)], { fps }), [, thrown] = events; assert.equal(types, 'take throw', `offen zurück, ${fps} Bilder, ${wait} ms`);
+    if (!wait) continue; // Nach einer kurzen Lücke zählt der Weg bis zum ersten neuen Bild mit.
+    near(thrown.right / thrown.ahead, 0.15, 0.02, 'Richtung'); near(thrown.speed, 1.8, 0.45, 'Tempo von vor der Lücke'); assert.ok(Math.abs(thrown.x - cx) < 0.1 && thrown.y < cy - 0.2, 'losgelassen, wo sie verschwand');
+    assert.equal(run([...grab, gone, none(wait), at(SHUT)], { fps }).types, 'take', `geschlossen zurück, ${fps} Bilder, ${wait} ms`);
+    assert.equal(run([...grab, gone, none(wait), at(SHUT), at(OPEN)], { fps }).types, 'take drop', `erst danach geöffnet, ${fps} Bilder, ${wait} ms`);
   }
+  for (const fps of [15, 30, 60]) assert.equal(run([...grab, gone, none(1300)], { fps }).types, 'take lost', `kommt nicht wieder, ${fps} Bilder`);
+  for (const fps of [24, 30, 60]) assert.equal(run([...grab, swing(300, [0, 0], [0.06, 0.4], { hide: [0.3, 0.8], let: 0.6 }), still(300, OPEN, cx + 0.12, cy - 0.8)], { fps }).types, 'take throw', `Mitte fehlt bei ${fps}`);
+});
+test('im Schwung ein einziges offenes Bild, dann ist die Hand weg: geworfen', () => {
+  for (const fps of [15, 24, 30]) assert.equal(run([...grab, swing(300, [0, 0], [0.03, 0.4], { let: 0.55, hide: [fps < 20 ? 0.8 : 0.67, 2] }), none(300)], { fps }).types, 'take throw', `${fps} Bilder`);
 });
 test('schnell gehoben und ohne Pause aus dem Bild gesenkt, ist kein Wurf', () => {
   for (const fps of [15, 20, 24, 30, 60]) for (const up of [0.2, 0.25]) for (const down of [300, 400]) for (const wait of [0, 60, 120])
     assert.equal(run([...grab, swing(300, [0, 0], [0, up]), still(wait, SHUT, cx, cy - up * SCALE), swing(down, [0, up], [0, -0.35], { hide: [0.55, 2] }), none(600)], { fps }).types, 'take', `${up} m hoch, in ${down} ms gesenkt, ${fps} Bilder, Pause ${wait}`);
 });
-test('Durchschwung: hoch geworfen, die Hand sinkt schon wieder und verschwindet, zählt trotzdem', () => {
-  for (const fps of [15, 30, 60]) assert.equal(run([...grab, swing(200, [0, 0], [0.03, 0.3]), swing(100, [0.03, 0.3], [0.03, 0.2]), none(300)], { fps }).types, 'take throw', `${fps} Bilder`);
-});
 test('rein zur Seite gezogen ist kein Wurf, auch wenn die Finger dabei aufgehen', () => {
   for (const fps of [15, 30, 60]) for (const right of [-0.45, -0.12, 0.12, 0.45]) assert.equal(run([...grab, swing(300, [0, 0], [right, 0], { let: 0.6 }), still(300, OPEN, cx + right * SCALE)], { fps }).types, 'take drop', `${right} m bei ${fps}`);
 });
-test('kräftiger Wurf mit geschlossener Hand zählt beim Abbremsen', () => {
-  assert.equal(run([...grab, swing(250, [0, 0], [0, 0.5]), still(300, SHUT, cx, cy - 1)]).types, 'take throw');
+test('mit geschlossener Hand geschwungen ist nie ein Wurf, wie kräftig auch immer und wie hart gebremst', () => {
+  for (const fps of [15, 30, 60]) for (const far of [0.3, 0.5, 0.8]) for (const grip of [SHUT, 0.35]) for (const shake of [0, 1]) assert.equal(run([still(400, OPEN), still(400, grip), swing(250, [0, 0], [0, far], { grip }), still(500, grip, cx, cy - far * SCALE)], { fps, shake }).types, 'take', `${far} m, ${fps} Bilder, Griff ${grip}, Zittern ${shake}`);
+});
+test('gemessen wird, wie schnell die Hand war, auch wenn sie sich erst beim Abbremsen öffnet', () => {
+  const speed = (way) => run([...grab, swing(300, [0, 0], [0, way], { let: 0.75 }), still(300, OPEN, cx, cy - way * SCALE)]).events[1].speed; let last = 0;
+  for (let way = 0.15; way < 0.75; way += 0.05) { const now = speed(way); near(now, way / 0.3 * 1.5, way * 0.6, `${way.toFixed(2)} m`); assert.ok(now > last * 1.05, `${way}`); last = now; }
+});
+test('ein kurzer Schwung, doppelt und dreimal so fest geworfen, kommt bei jeder Bildrate deutlich fester an', () => {
+  // Wo im Schwung die Bilder liegen, ist Zufall, darum zwanzig Anläufe.
+  const speed = (fps, ms) => { const list = Array.from({ length: 20 }, (_, k) => run([still(400, OPEN), still(400 + k * 50 / fps, SHUT), swing(ms, [0, 0], [0, 0.25], { let: 0.6 }), still(300, OPEN, cx, cy - 0.5)], { fps }).events[1]); assert.ok(list.every((e) => e.type === 'throw'), `${fps} Bilder, ${ms} ms`); return list.map((e) => e.speed).sort((a, b) => a - b)[10]; };
+  for (const fps of [15, 24, 30, 60]) { const one = speed(fps, 300), two = speed(fps, 150), three = speed(fps, 100); assert.ok(two > one * 1.6 && three > one * 2, `${fps} Bilder: ${one} ${two} ${three}`); }
 });
 test('ein Wurf nach vorn zur Kamera zählt, auch wenn sich die Hand dabei senkt', () => {
   const { events, types } = run([...grab, [300, (p) => [hand(cx + 0.05 * ease(p), cy + 0.25 * ease(p), p > 0.6 ? OPEN : SHUT, 1.2 / (0.75 - 0.35 * ease(p)))]], [200, () => [hand(cx + 0.05, cy + 0.25, OPEN, 3)]]]);
-  assert.equal(types, 'take throw'); assert.ok(events[1].ahead > 1);
+  assert.equal(types, 'take throw'); assert.ok(events[1].ahead > 1); const { right, ahead, speed } = events[1]; assert.ok(speed > 0.45 && speed < Math.hypot(right, ahead) * 0.8, 'die ungenaue Tiefe zählt fürs Tempo nur halb');
 });
 test('ruhige Hand, langsames Zeigen und Winken lösen nichts aus', () => {
   for (const fps of [15, 30, 60]) for (let n = 0; n < 30; n++) {
@@ -106,8 +122,8 @@ test('Hand nur wegnehmen ist kein Wurf, auch wenn sie dabei zur Faust verwischt 
     assert.equal(run([...grab, sink(300, SHUT), none(1200)], { fps }).types, 'take lost', `mit Knäuel, lange bei ${fps}`);
   }
 });
-test('gleich nach dem Griff geworfen zählt auch bei wenigen Bildern, wenn die Hand danach weg ist', () => {
-  for (const fps of [5, 7, 10, 30]) assert.equal(run([still(600, OPEN), still(2200 / fps, SHUT), swing(260, [0, 0], [0, 0.4]), none(500)], { fps }).types, 'take throw', `${fps} Bilder`);
+test('gleich nach dem Griff geworfen zählt auch bei wenigen Bildern, wenn die Hand offen wiederkommt', () => {
+  for (const fps of [5, 7, 10, 30]) for (const [open, said] of [[OPEN, 'take throw'], [SHUT, 'take']]) assert.equal(run([still(600, OPEN), still(2200 / fps, SHUT), swing(260, [0, 0], [0, 0.4]), none(300), still(2200 / fps, open, cx, cy - 0.5)], { fps }).types, said, `${fps} Bilder`);
 });
 test('zu wenige Bilder: Das Spiel rät nicht zu mehr Schwung', () => {
   for (const [fps, slow] of [[3, true], [15, false], [30, false]]) assert.deepEqual(run([still(1400, OPEN), still(1400, SHUT), still(1400, OPEN)], { fps }).events.at(-1), { type: 'drop', slow });
@@ -148,6 +164,12 @@ test('dieselbe Hand doppelt gemeldet: die nachhinkende zählt nicht', () => {
 test('mehrere Würfe hintereinander', () => {
   const one = [...grab, swing(300, [0, 0], [0, 0.36], { let: 0.6 }), swing(500, [0, 0.36], [0, 0], { let: 0 })];
   assert.equal(run([...one, ...one, ...one], { shake: 1 }).types, 'take throw take throw take throw');
+});
+test('Bewegung: ein verrutschtes Bild verfälscht das Tempo nur wenig', () => {
+  const track = Array.from({ length: 13 }, (_, i) => ({ t: i * 17, x: 0, y: 1 - (i * 0.017 + (i === 7 ? 0.03 : 0)) * 2, scale: 2, far: 0.6 })); near(motion(track, 204).pace, 1.2, 0.2);
+});
+test('Bewegung: Bei 60 Bildern je Sekunde bläht ein Zittern im letzten Bild das Tempo nicht auf', () => {
+  const track = Array.from({ length: 13 }, (_, i) => ({ t: i * 1000 / 60, x: 0, y: 1 - (i / 60 + (i === 12 ? 0.015 : 0)) * 2, scale: 2, far: 0.6 })); near(motion(track, 200).pace, 1.25, 0.25, 'wahr ist 1'); // Über nur 17 ms gemessen wären es 1,9.
 });
 test('Bewegung: Verwechslungen schneller als jede Hand zählen nicht', () => {
   assert.equal(motion([{ t: 0, x: 0, y: 0.5, scale: 2, far: 0.6 }, { t: 50, x: 3, y: 0.5, scale: 2, far: 0.6 }], 50), null);
