@@ -14,13 +14,13 @@
 <noscript><p>Knüllwurf braucht JavaScript.</p></noscript>
 <main>
   <h1>Knüllwurf</h1>
-  <div id="stage" tabindex="0" role="application" aria-label="Raum mit Papierkorb" aria-describedby="keys"><canvas id="back" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas><div id="flash" aria-hidden="true"></div></div>
+  <div id="stage" tabindex="0" role="application" aria-label="Raum mit Papierkorb" aria-describedby="keys"><canvas id="back" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas><div id="meter" aria-hidden="true" hidden></div><div id="flash" aria-hidden="true"></div></div>
   <p id="keys" hidden>Pfeiltasten links und rechts zielen, mit Umschalttaste in großen Schritten. Leertaste oder Eingabetaste wirft.</p>
   <section id="score" aria-label="Spielstand"></section>
   <section id="play" aria-label="Kamera und Steuerung">
     <div id="view" aria-hidden="true" hidden><video id="video" muted playsinline></video><canvas id="hand"></canvas></div>
     <p id="status" role="status"></p>
-    <label class="easy"><input id="easy" type="checkbox"><span><b>Easy Mode</b>Zeigt die Linie, die trotz Wind trifft, und hilft ein wenig nach.</span></label>
+    <label class="easy"><input id="easy" type="checkbox"><span><b>Easy Mode</b>Schwing in Richtung der Pfeile am Knäuel. Die Linie zeigt nur, wie es dann fliegt. Das Spiel hilft ein wenig nach.</span></label>
     <label class="easy" id="self" hidden><input id="mirror" type="checkbox"><span><b>Kamerabild zeigen</b>Hilft, wenn deine Hand nicht erkannt wird.</span></label>
     <fieldset id="tones" hidden><legend>Hautton deiner Hand im Spiel</legend><p>„Auto“ schätzt den Ton nur grob aus dem Kamerabild. Dunkle Haut gerät dabei oft zu hell. Passt er nicht, wähl ihn selbst.</p></fieldset>
     <p id="plain" hidden>Dein Browser nutzt keine Grafikkarte, darum siehst du einen Handschuh. Werfen geht genauso.</p>
@@ -30,18 +30,20 @@
     <fieldset id="rooms" aria-label="Raum">{{ROOMS}}</fieldset>
     <details>
       <summary>Wurf einstellen</summary>
-      <p>Beim ersten Mal misst das Spiel mit drei Probewürfen, wie schnell und in welche Richtung dein Arm von allein schwingt. Sitzt du anders als sonst oder wirft jemand anderes, wirf dich neu ein.</p>
+      <p>Beim ersten Mal wirfst du dich mit drei Probewürfen ein. Sie fliegen so, wie du wirfst, und zeigen dem Spiel deinen üblichen Schwung. Ziehen alle drei ähnlich weit zur selben Seite, etwa weil die Kamera schräg steht, rechnet es das heraus, höchstens 10 Grad, und sagt es dir. Sitzt du anders als sonst oder wirft jemand anderes, wirf dich neu ein.</p>
       <button id="again" type="button">Neu einwerfen</button>
       <p>Reagiert das Spiel falsch auf deine Hand? Dann sichere die letzten 20 Sekunden gleich danach als Datei. Sie enthält als Zahlen die Punkte deiner Hand, Zeiten und was das Spiel daraus erkannt hat, kein Bild und keinen Hautton. Sie bleibt auf deinem Gerät.</p>
       <button id="trace" type="button">Handbewegung sichern</button>
     </details>
     <details>
       <summary>So wirfst du</summary>
-      <p><b>Mit der Hand:</b> Zeig der Kamera deine offene Hand, dann erscheint sie im Raum. Sie bewegt sich wie deine: zur Seite, nach oben und, wenn du den Arm zum Bildschirm streckst, in den Raum hinein. Das Knäuel liegt vor dir auf dem Tisch. Greif danach und schließ die Hand. Schwing den Arm zum Eimer und öffne dabei die Hand. Die Richtung des Schwungs bestimmt, wohin es fliegt, das Tempo, wie weit. Öffnest du die Hand in Ruhe, fällt es nur herunter.</p>
-      <p><b>Mit Maus oder Finger:</b> Nimm das Knäuel, wisch mit Schwung zum Eimer und lass los.</p>
+      <p><b>Mit der Hand:</b> Zeig der Kamera deine offene Hand, dann erscheint sie im Raum. Sie bewegt sich wie deine: zur Seite, nach oben und, wenn du den Arm zum Bildschirm streckst, in den Raum hinein. Das Knäuel liegt vor dir auf dem Tisch. Greif danach und schließ die Hand. Schwing den Arm nach oben und öffne dabei die Hand. Die Richtung des Schwungs bestimmt, wohin es fliegt, das Tempo, wie weit. Gerade hoch heißt geradeaus in den Raum, egal wo deine Hand gerade ist. Schwing also nicht schräg auf den Eimer im Bild zu, sonst fliegt es daneben. In Wartehalle und Keller brauchst du mehr Schwung als im Büro. Nur wie steil du wirfst, misst eine Webcam zu ungenau, darum fliegt jedes Knäuel gleich steil los. Lass die Hand beim Werfen im Bild, sonst merkt das Spiel nichts davon. Öffnest du sie in Ruhe, fällt das Knäuel nur herunter.</p>
+      <p><b>Nach dem Wurf</b> steht oben im Bild, was gemessen wurde, in Weiß, und was nötig war, in Gold. Bei Maus und Finger ist der Schwung in Prozent angegeben, 100 ist genau richtig.</p>
+      <p><b>Mit Maus oder Finger:</b> Nimm das Knäuel, wisch mit Schwung nach oben und lass los. Auch hier heißt gerade hoch geradeaus in den Raum.</p>
       <p><b>Mit der Tastatur:</b> Pfeiltasten zielen, mit Umschalttaste in großen Schritten. Leertaste oder Eingabetaste wirft, immer mit passender Kraft.</p>
-      <p><b>Wind:</b> Der Ventilator treibt das Papier zur Seite, je höher die Zahl, desto weiter. Im Easy Mode zeigt die goldene Linie, wohin du dagegenhalten musst, und ein fast richtiger Wurf rutscht noch hinein. Ohne ihn zählt genau, was du wirfst.</p>
-      <p><b>Serie:</b> Jeder Treffer zählt eins, ein Fehlwurf setzt auf null. Fallenlassen zählt nicht. Jeder Raum hat seinen eigenen Rekord, mit und ohne Easy Mode getrennt.</p>
+      <p><b>Wind:</b> Der Ventilator bläst einen Luftstrahl vor den Eimer, je höher die Zahl, desto stärker. Er drückt das Papier zur Seite und bremst es, also halt dagegen und schwing etwas fester. Im Easy Mode zeigen goldene Pfeile am Knäuel, in welche Richtung du dafür schwingen musst. Die Linie zeigt nur den Flug, der trifft. Im Bild läuft sie oft schräger als dein Schwung. Dein Wurf wird ein Stück dorthin gezogen, nie mehr als zur Hälfte. Ohne ihn hilft nichts nach.</p>
+      <p><b>Tempo:</b> Die Kamera misst es nur ungefähr. Darum zählt ein kleiner Unterschied beim Tempo halb, ein großer ganz, in beiden Modi und auch mit Maus oder Finger.</p>
+      <p><b>Serie:</b> Jeder Treffer zählt eins, ein Fehlwurf setzt auf null. Fallenlassen zählt nicht. Jeder Raum hat seinen eigenen Rekord, mit und ohne Easy Mode getrennt. Seit Version 1.1 zählt alles neu, denn vorher war Treffen viel leichter.</p>
     </details>
     <details>
       <summary>Datenschutz und Lizenzen</summary>

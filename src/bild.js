@@ -1,12 +1,13 @@
 // Zeichnet Raum, Eimer, Ventilator und Knäuel. Alles hängt an project(), damit Bild und Flug zusammenpassen.
 import { ARM, BALL, BIN, FAN, locate, project } from './raum.js';
 import { lens } from './gesture.js';
-import { STEP, drop } from './flug.js';
+import { STEP, WIDEN, air, blower, drop } from './flug.js';
 import { strong } from './grafik.js';
 import { handPainter, surroundings } from './handbild.js';
 import { BALL_COLUMNS, BALL_FRAMES, DESKS, FAN_FRAMES, PICTURES } from '../raum/bilder.js';
 
 const DESK = 0.24; // Höhe des Tischbilds, Anteil am Raumbild
+const JET = 2.2; // m, so weit ist der Luftstrahl zu sehen
 const PALM = ARM - 0.07; // Der Handteller ruht hinter dem Knäuel, die Finger reichen darum herum.
 const GOLD = '#ffc84a', DARK = '#0d1216', FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 const load = (src) => Object.assign(new Image(), { src });
@@ -40,8 +41,8 @@ export function painter(back, scene) {
   const glove = document.createElement('canvas'), skin = glove.getContext('2d');
   const board = document.createElement('canvas'), wood = board.getContext('2d');
   const covers = { bin: document.createElement('canvas'), front: document.createElement('canvas') };
-  let w = 0, h = 0, side = 0, left = 0, top = 0, dirty = true, painted = '', turn = 0, last = 0, there = null, carry = null, brush = null, since = 0, worked = false, gone = 0, renewed = 0;
-  const motes = Array.from({ length: 44 }, (_, i) => ({ x: noise(i) * 2.6 - 1.3, y: 0.12 + noise(i + 50) * 1.3, deep: noise(i + 100), size: 0.4 + noise(i + 150) }));
+  let w = 0, h = 0, side = 0, left = 0, top = 0, dirty = true, painted = '', turn = 0, last = 0, there = null, carry = null, brush = null, since = 0, worked = false, gone = 0, renewed = 0, veil = 1;
+  const motes = Array.from({ length: 90 }, (_, i) => { const kind = i % 2 ? 'band' : 'dust'; return { kind, along: noise(i) * JET, turn: noise(i + 50) * 6.28, out: { band: 0.75, dust: 0.95 }[kind] * Math.sqrt(noise(i + 100)), size: 0.5 + noise(i + 150) }; });
   // Das quadratische Bild füllt die Bühne. Der Eimer bleibt dabei etwas unter der Mitte.
   const fit = (room) => {
     side = Math.max(w, h); left = (w - side) / 2;
@@ -150,7 +151,7 @@ export function painter(back, scene) {
     tile(art.distant, s.x, s.y, BALL * s.m, b.frame, { alpha, flip: -1 }); if (dark) tile(art.dim, s.x, s.y, BALL * s.m, b.frame, { alpha: alpha * dark, flip: -1 });
   }
 
-  function blower(now, wind) {
+  function fan(now, wind) {
     if (!calm.matches && wind) turn += clamp(now - last, 0, 100) * (5 + 5 * Math.abs(wind)) / 1000;
     for (const s of ['left', 'right']) if (there[s] > 0) {
       const strip = art.fan[s], wide = strip.naturalWidth / FAN_FRAMES;
@@ -174,17 +175,36 @@ export function painter(back, scene) {
       pen.strokeStyle = `rgba(255,200,74,${lit.toFixed(2)})`; pen.beginPath(); pen.moveTo(a, y + tall * 0.3); pen.lineTo(a + s * size * 0.24, y + tall / 2); pen.lineTo(a, y + tall * 0.7); pen.stroke();
     }
   }
-  // Staub im Luftstrom: feine helle Punkte, bei starkem Wind zu kurzen Spuren gezogen.
-  function air(room, now, wind) {
-    if (calm.matches) return;
-    const dt = clamp(now - last, 0, 100) / 1000;
-    pen.lineCap = 'round';
-    for (const [i, m] of motes.entries()) {
-      m.x += (wind * 0.14 + 0.02) * dt * (0.5 + 0.7 * m.size); if (Math.abs(m.x) > 1.3) m.x = -Math.sign(m.x) * 1.3;
-      const sway = now / 1700 + i * 2.4, z = room.far - 1.3 + m.deep * 1.9, a = at(room, m.x, m.y + Math.sin(sway) * 0.06, z);
-      const pull = Math.min(Math.abs(wind) * 0.0045, 0.02) * Math.sign(wind) * a.m * m.size, thick = Math.max(0.8, 0.0034 * m.size * a.m), lit = 0.55 * (1 - (m.x / 1.3) ** 2) * (0.55 + 0.45 * Math.sin(sway * 1.3));
-      const g = pen.createLinearGradient(a.x - pull, 0, a.x + 0.01, 0); g.addColorStop(0, `rgba(${art.dust},0)`); g.addColorStop(1, `rgba(${art.dust},${lit.toFixed(3)})`);
-      pen.strokeStyle = g; pen.lineWidth = thick; pen.beginPath(); pen.moveTo(a.x - pull, a.y); pen.lineTo(a.x, a.y - Math.cos(sway) * 0.6); pen.stroke();
+  // Der Luftstrahl: lange Bänder und Staub. Alles zieht vom Gitter weg in derselben Luft, die auch das Knäuel schiebt, nur in Zeitlupe, sonst wäre es zu schnell fürs Auge.
+  // Je schneller die Luft, desto heller, länger und dichter. In Ruhe steht das Bild still. Große weiche Flächen kosten in Firefox so viel Zeit, dass Handbilder ausfallen.
+  function stream(room, now, wind) {
+    const { at: grid, way } = blower(room, wind), time = calm.matches ? 0 : clamp(now - last, 0, 100) / 1000, sway = calm.matches ? 0 : now / 300;
+    const spot = (m, along) => {
+      const r = m.out * (FAN.radius + WIDEN * along), side = r * Math.cos(m.turn), wave = 0.05 * along * Math.sin(along * 4.5 + m.out * 2 - sway);
+      return { x: grid.x + way.x * along - way.z * side, y: Math.max(grid.y + r * Math.sin(m.turn) + wave, 0.01), z: grid.z + way.z * along + way.x * side };
+    };
+    return motes.slice(0, 22 + 8 * Math.abs(wind)).map((m) => {
+      const p = spot(m, m.along), w = air(room, wind, p), fast = Math.hypot(w.x, w.z), band = m.kind === 'band', long = band ? Math.min(0.3 + fast * 0.12, 1) : clamp(fast * 0.03, 0.02, 0.3), head = m.along + (band ? long / 2 : 0);
+      m.along += 0.5 * Math.sqrt(fast) * time;
+      if (m.along > JET || (time && fast < 0.12)) { m.along = 0; m.turn += 2.4; }
+      return { ...m, p, lit: clamp(0.75 - m.along / 4 + fast / 10, 0, 1) * clamp(m.along * 6, 0, 1) * clamp((JET - m.along) * 1.2, 0, 1), line: Array.from({ length: 9 }, (_, i) => spot(m, Math.max(head - long * i / 8, 0))) };
+    });
+  }
+  // Erfasst der Strahl das Knäuel, zieht Luft oben und unten daran vorbei.
+  function gust(room, { p }, wind) {
+    const w = air(room, wind, p), fast = Math.hypot(w.x, w.z), long = Math.min(0.2 + fast * 0.06, 0.6);
+    return fast < 0.8 ? [] : [[-1.25, 0.06], [-0.5, -0.06], [1.25, 0.06]].map(([up, deep]) => ({
+      kind: 'band', size: 0.8, lit: clamp((fast - 0.8) / 4, 0, 1), p: { ...p, z: p.z + deep },
+      line: Array.from({ length: 13 }, (_, i) => { const back = (i / 12 - 0.35) * long; return { x: p.x - w.x / fast * back, y: Math.max(p.y + up * BALL * (0.55 + 0.6 * Math.exp(-((back / 0.08) ** 2))), 0.01), z: p.z - w.z / fast * back }; }),
+    }));
+  }
+  function waft(room, { kind, size, p, lit, line }) {
+    const c = (part) => `rgba(${art.dust},${(lit * part).toFixed(3)})`, s = at(room, p.x, p.y, p.z);
+    const list = line.map((q) => at(room, q.x, q.y, q.z)), a = list[0], b = list.at(-1), band = kind === 'band';
+    pen.lineCap = 'butt'; pen.lineJoin = 'bevel';
+    for (const [thick, part] of band ? [[0.026, 0.17], [0.007, 0.42]] : [[0.006, 0.85]]) { // Bänder sind außen weich: erst breit und blass, dann schmal.
+      const g = pen.createLinearGradient(b.x, b.y, a.x + 0.01, a.y); g.addColorStop(0, c(0)); g.addColorStop(band ? 0.55 : 0.95, c(part)); g.addColorStop(1, c(band ? 0 : part));
+      pen.strokeStyle = g; pen.lineWidth = Math.max(1, thick * size * s.m); pen.beginPath(); for (const q of list) pen.lineTo(q.x, q.y); pen.stroke();
     }
   }
   // Papierfetzen über dem Eimer, sobald ein Knäuel sicher drin ist.
@@ -212,7 +232,7 @@ export function painter(back, scene) {
     line(color, 2.2);
     pen.fillStyle = color; pen.beginPath(); pen.arc(c.x, c.y, 2, 0, 7); pen.fill();
   }
-  // Easy Mode: Striche laufen die Flugbahn entlang, gleich lang im Bild und mit der Entfernung schmaler. Golden heißt, er geht rein.
+  // Easy Mode: Striche laufen die Flugbahn entlang, gleich lang im Bild und mit der Entfernung schmaler. Golden heißt, er geht rein. Blasser als die Pfeile, denn wer der Linie nach schwingt, wirft oft daneben.
   function trail(room, f, now) {
     const color = f.hit ? GOLD : '#fff', end = f.path[f.hit ? f.seen : f.first], dash = 0.045, gap = 0.042, stop = f.hit ? f.seen : f.first;
     let way = calm.matches ? 0 : -(now / 1000 * 0.16 % (dash + gap)), from = null, before = null;
@@ -222,7 +242,7 @@ export function painter(back, scene) {
       if (before) way += Math.hypot(s.x - before.x, s.y - before.y) / s.m;
       before = s; from ??= way >= 0 ? s : null;
       if (from && (way >= dash || i + 2 > stop)) {
-        pen.globalAlpha = clamp((i - 24) / 40, 0, 1); pen.beginPath(); pen.moveTo(from.x, from.y); pen.lineTo(s.x, s.y); line(color, clamp(0.013 * s.m, 2, 6));
+        pen.globalAlpha = clamp((i - 24) / 40, 0, 0.6); pen.beginPath(); pen.moveTo(from.x, from.y); pen.lineTo(s.x, s.y); line(color, clamp(0.009 * s.m, 1.5, 4));
         from = null; way = -gap;
       }
     }
@@ -231,6 +251,16 @@ export function painter(back, scene) {
     else if (end.y < BALL + 0.03) loop(room, 0, end.z, 0.085, end.x);
     else { const e = at(room, end.x, end.y, end.z); pen.beginPath(); pen.arc(e.x, e.y, BALL * 1.5 * e.m, 0, 7); }
     line(color, 3);
+  }
+  // Easy Mode: In diese Richtung muss die Hand schwingen. Das ist oft eine andere als die der Linie, denn die läuft im Bild auf den fernen Eimer zu.
+  function lead({ path: [a, b] }, { x, y }, r, now) {
+    const run = calm.matches ? 9 : now / 1000 * 3;
+    pen.save(); pen.translate(x, y); pen.rotate(Math.atan2(b.x - a.x, b.z - a.z)); pen.lineCap = pen.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const d = -r * (1.4 + i * 0.4 + (calm.matches ? 0 : 0.09 * Math.max(0, Math.cos((run - i) * 2.1)) ** 2));
+      pen.beginPath(); pen.moveTo(-r * 0.38, d); pen.lineTo(0, d - r * 0.28); pen.lineTo(r * 0.38, d); line(GOLD, clamp(r * 0.14, 4, 9));
+    }
+    pen.restore();
   }
   // Ersatz, wenn der Browser keine 3D-Grafik hergibt: ein Handschuh, in echter Größe zum Knäuel. Man sieht die Hand von hinten: Was der Kamera näher ist, liegt weiter weg.
   function wear({ x, y, m, bones, held }, paper) {
@@ -254,7 +284,7 @@ export function painter(back, scene) {
       if (!list.length) return;
       skin.setTransform(sharp, 0, 0, sharp, 0, 0); skin.clearRect(0, 0, 2 * half, 2 * half); skin.lineCap = skin.lineJoin = 'round';
       for (const p of list) p.draw();
-      Object.assign(pen, { globalAlpha: held ? 1 : 0.8, shadowColor: '#140c0680', shadowBlur: 0.012 * m * sharp, shadowOffsetX: 0.004 * m * sharp, shadowOffsetY: 0.007 * m * sharp });
+      Object.assign(pen, { globalAlpha: held ? 1 : 0.8 * veil, shadowColor: '#140c0680', shadowBlur: 0.012 * m * sharp, shadowOffsetX: 0.004 * m * sharp, shadowOffsetY: 0.007 * m * sharp });
       pen.drawImage(glove, x - half, y - half, 2 * half, 2 * half); Object.assign(pen, { globalAlpha: 1, shadowColor: 'transparent' });
     };
     if (!held) return layer(parts);
@@ -274,12 +304,6 @@ export function painter(back, scene) {
     hold: ({ x, y }, room) => { measure(room); return { x, y, z: ARM }; },
     // Wie weit die Hand vom Knäuel weg ist, in Metern und so, wie man es im Bild sieht. Nach oben zählt es etwas weniger, denn die Hand kommt von dort.
     apart(spot, room) { const a = within(room, { ...spot, z: ARM }), b = rest(room); return Math.hypot(a.x - b.x, a.y - b.y - 0.02); },
-    // Die Linie von der Hand in Wurfrichtung bis auf Höhe des Eimers. off: Abweichung als Steigung, reach: Meter am Eimer je Steigung.
-    line({ x, y }, slope, room) {
-      measure(room);
-      const rim = at(room, 0, BIN.height, room.far), lever = Math.max(y - rim.y, side * 0.24);
-      return { off: slope + (x - rim.x) / lever, reach: lever / rim.m };
-    },
     // Wo das Knäuel im Raum startet, wenn es an dieser Stelle im Bild losgelassen wird.
     start({ x, y, z }, room) { measure(room); const p = locate(room, (x - left) / side, (y - top) / side, z); return { x: clamp(p.x, -0.5, 0.5), y: clamp(p.y, 0.7, 1.8), z }; },
     // Wo das Knäuel eben gezeichnet war und wie groß.
@@ -289,8 +313,8 @@ export function painter(back, scene) {
     prepare() { if (!brush?.ok && strong()) { brush = handPainter(); since = performance.now(); } }, // erst mit der Kamera, wer mit der Maus wirft, braucht keine Hand
     // Ob die Hand in 3D zu sehen ist. Solange der Zeichner lädt, zählt das mit, sonst blitzte beim Start der Handschuh auf.
     get solid() { return Boolean(brush && (brush.ok || performance.now() - since < 3000)); },
-    // held: Stelle der Hand mit Knäuel, hand: ihre Lage, Knochen, Haltung, ihr Ton und ob sie hält, path: Vorschau, target: Fadenkreuz am Eimer in Metern
-    draw(now, { room, key, wind, balls, held, hand, path, target }) {
+    // held: Stelle der Hand mit Knäuel, hand: ihre Lage, Knochen, Haltung, ihr Ton und ob sie hält, path: Vorschau, flying: ein Wurf ist unterwegs, target: Fadenkreuz am Eimer in Metern
+    draw(now, { room, key, wind, balls, held, hand, path, flying, target }) {
       if (dirty) resize();
       enter(key);
       if (!w || !h || !art.ready) return; // Bis der neue Raum da ist, bleibt das letzte Bild stehen.
@@ -303,15 +327,14 @@ export function painter(back, scene) {
       }).sort((a, b) => b.p.z - a.p.z);
       const group = (where) => list.filter((b) => b.place === where), over = (cover) => pen.drawImage(cover, 0, 0, w, h);
       for (const b of list) if (b.place !== 'in') { mirrored(room, b); shadow(room, b.p); }
-      const behind = group('behind'), inside = group('in'), front = group('front'), fan = room.far - FAN.back;
+      const behind = group('behind'), inside = group('in'), front = group('front'), grille = room.far - FAN.back;
       for (const b of behind) ball(room, b);
       if (list.some((b) => b.place !== 'in' && b.p.z > room.far - 0.4)) over(covers.bin); // auch Schatten und Spiegelbild liegen hinter dem Eimer
       for (const b of inside) ball(room, b, true);
       if (inside.length) over(covers.front);
-      for (const b of front) if (b.p.z > fan) ball(room, b);
-      air(room, now, wind);
-      blower(now, wind); if (wind) sign(room, wind, now);
-      for (const b of front) if (b.p.z <= fan) ball(room, b);
+      for (const b of front) if (b.p.z > grille) ball(room, b);
+      fan(now, wind); if (wind) sign(room, wind, now);
+      for (const b of [...front.filter((b) => b.p.z <= grille), ...(wind ? [...stream(room, now, wind), ...list.filter((b) => b.place === 'front' && b.t < (b.path.length - 1) * STEP).flatMap((b) => gust(room, b, wind))] : [])].sort((a, b) => b.p.z - a.p.z)) b.path ? ball(room, b) : waft(room, b); // Staub fliegt vor und hinter dem Knäuel vorbei.
       for (const b of list) burst(room, b);
       if (path) trail(room, path, now);
       if (target !== null) cross(room, target, '#fff');
@@ -319,6 +342,8 @@ export function painter(back, scene) {
       if (brush?.ok) { worked = true; gone = 0; } else if (worked && renewed < 3) { gone ||= now; if (now - gone > 1000) { brush = handPainter(); worked = false; gone = 0; renewed++; } }
       const own = hand && brush?.ok ? hand.pose : null, palm = hand && within(room, hand), { grip } = own ?? {};
       const p = follow(room, !held ? null : hand?.held ? (own ? { x: palm.x + grip.x, y: palm.y + grip.y, z: palm.z + grip.z, r: grip.radius } : { ...palm, r: BALL }) : { ...within(room, held), r: BALL }, now), s = near(room, p.x, p.y, p.z);
+      // Nach dem Wurf ist der Arm noch oben und stünde vor dem Eimer. Solange das Knäuel fliegt, sieht man hindurch.
+      const goal = flying && !hand?.held ? 0.3 : 1; veil = calm.matches ? goal : goal + (veil - goal) * Math.exp(-clamp(now - last, 0, 100) / 110);
       // Was die Hand und das Knäuel an Schatten werfen, liegt nur auf dem Tisch, nicht auf dem Boden dahinter.
       const tall = span() * DESK, wide = tall * art.desk.naturalWidth / art.desk.naturalHeight;
       wood.globalCompositeOperation = 'copy'; wood.drawImage(art.desk, (w - wide) / 2, h - tall, wide, tall); wood.globalCompositeOperation = 'source-atop';
@@ -330,9 +355,10 @@ export function painter(back, scene) {
       if (own) {
         // Erst was hinter dem Papier liegt, dann das Papier, dann die Finger davor.
         const side = span(), look = { pose: own, at: palm, room, light: art.light, around: art.around, tone: hand.tone, paper: { x: p.x - palm.x, y: p.y - palm.y, z: p.z - palm.z, radius: p.r }, view: { left: (w - side) / 2, top: h - side, side, w, h, sharp: scene.width / w } };
-        for (const part of ['behind', 'front']) { const box = brush.draw({ ...look, part }); if (box) pen.drawImage(brush.canvas, box.x, box.y, box.w, box.h); if (part === 'behind') paper(); }
+        for (const part of ['behind', 'front']) { const box = brush.draw({ ...look, part }); pen.globalAlpha = veil; if (box) pen.drawImage(brush.canvas, box.x, box.y, box.w, box.h); pen.globalAlpha = 1; if (part === 'behind') paper(); }
       } else if (!hand || this.solid) paper(); // Der Zeichner lädt noch.
       else if (hand.held) wear(hand, paper); else { paper(); wear(hand); }
+      if (path) lead(path, s, p.r * s.m, now);
       last = now;
     },
   };

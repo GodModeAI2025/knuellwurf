@@ -1,29 +1,59 @@
-// Vom Schwung zum Wurf: wie fest, wie weit daneben, und was der eigene normale Schwung ist.
+// Vom Schwung zum Wurf: wie fest, in welche Richtung, und was der eigene normale Schwung ist. Winkel in Grad, nach rechts positiv.
+import { BIN } from './raum.js';
+
+const DEGREE = Math.PI / 180, turn = (slope) => Math.atan(slope) / DEGREE;
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 const within = (value, low, high) => Math.min(Math.max(value, low), high);
 
-export const HAND = 1.2, WIPE = 1.7; // üblicher Schwung: Hand in m/s, Maus und Finger in Bildbreiten je Sekunde
-const SLOW = 0.5;                    // m/s, langsamer soll sich niemand einwerfen
+export const HAND = 1.2, WIPE = 1.7; // üblicher Schwung bis zum Eimer im Büro: Hand in m/s, Maus und Finger in Bildbreiten je Sekunde
+const SLOW = 0.33;                   // m/s, langsamer soll sich niemand einwerfen
 export const ROUNDS = 3;             // Probewürfe beim Einwerfen
+const WILD = 2.2;                    // So viel schneller als der langsamste darf der schnellste Probewurf sein. Allein durch Zittern sind es fast nie so viel.
+const SKEW = 3, TILT = 10;           // Grad: Ab SKEW zieht ein Probewurf zur Seite, höchstens TILT rechnet das Spiel heraus und höchstens so weit dürfen die drei auseinanderliegen
 
-// Kraft 1 erreicht genau den Eimer. Rund um den eigenen normalen Schwung gibt es viel Spielraum, denn eine Webcam misst Tempo nur grob.
-export function power(speed, normal, easy) {
-  const off = Math.log(speed / normal), room = easy ? 0.75 : 0.45;
-  return 1 + within(Math.sign(off) * Math.max(0, Math.abs(off) - room) * 0.5, -0.45, 0.35);
+// Eine Kamera misst Tempo nur auf ein Fünftel genau, darum zählt ein kleiner Unterschied halb und ein großer ganz. Mehr bleibt immer mehr, eine Totzone gibt es nicht.
+const soft = (off, wide) => off * (1 - 0.5 * Math.exp(-((off / wide) ** 2)));
+
+// normal: eigener Schwung bis zum Eimer dieses Raums. Kraft 1 reicht ohne Wind genau bis dorthin. Im Easy Mode rückt sie höchstens halb an die nötige Kraft heran.
+export function power(speed, normal, need, easy) {
+  const force = soft(Math.log(speed / normal), 0.8), goal = Math.log(need);
+  return Math.exp(easy ? goal + soft(force - goal, 0.4) : force);
 }
-// Im Easy Mode zieht es ein fast richtiges Knäuel zur Mitte.
-export function steer(aim, need, easy) {
-  const off = aim - need;
-  return easy ? need + Math.sign(off) * (Math.min(Math.abs(off), 0.32) * 0.3 + Math.max(0, Math.abs(off) - 0.32)) : aim;
+// Umkehrung: der Schwung, der diese Kraft ergibt.
+export function pace(force, normal) {
+  let low = -4, high = 4;
+  for (let i = 0; i < 40; i++) { const half = (low + high) / 2; if (soft(half, 0.8) < Math.log(force)) low = half; else high = half; }
+  return normal * Math.exp(low);
 }
-// Aus den Probewürfen: das eigene Tempo und die Richtung, in die der Arm von allein zieht.
-export const learn = (tries) => ({ normal: within(middle(tries.map((t) => t.speed)), SLOW, 6), bias: within(middle(tries.map((t) => t.aim)), -0.45, 0.45) });
+// Die Richtung geht so in den Flug, wie sie war. Im Easy Mode wird die Abweichung vom nötigen Winkel höchstens halbiert.
+export const steer = (angle, need, easy) => (easy ? need + soft(angle - need, 6) : angle);
+
+// Aus dem gemessenen Schwung wird der Wurf. own: eigener Schwung und Seitenzug, need: der Wurf, der trifft.
+export const shot = ({ right, ahead, speed }, own, room, need, easy) => ({
+  slope: Math.tan(steer(turn(right / ahead) - own.side, turn(need.slope), easy) * DEGREE),
+  force: power(speed, own.normal * room.swing, need.force, easy),
+});
+// Für die Rückmeldung: Tempo und Winkel, gemessen und nötig. Wer genau das Nötige wirft, trifft mit und ohne Easy Mode.
+export const compare = ({ right, ahead, speed }, own, room, need) => ({ speed, must: pace(need.force, own.normal * room.swing), way: turn(right / ahead) - own.side, goal: turn(need.slope), full: 3 * own.normal });
+// Ein Probewurf: Schwung, umgerechnet aufs Büro, und um wie viel Grad er danebenzeigt. Gerade hoch, wie angesagt, ist so richtig wie genau zum Eimer, alles dazwischen auch.
+export function attempt({ right, ahead, speed }, room, need) {
+  const way = turn(right / ahead), goal = turn(need.slope);
+  return { speed: speed / room.swing, off: way - within(way, Math.min(goal, 0), Math.max(goal, 0)) };
+}
+// Aus den Probewürfen: das eigene Tempo und, wenn alle ähnlich weit zur selben Seite zeigen, der Winkel, um den die Kamera schräg steht. Wer sich von Wurf zu Wurf verbessert, zielt nur besser. Nichts, wenn sie zu verschieden schnell waren.
+export function learn(tries) {
+  const speeds = tries.map((t) => t.speed), offs = tries.map((t) => t.off), low = Math.min(...offs), high = Math.max(...offs), skewed = high - low <= TILT && (low >= SKEW || high <= -SKEW);
+  return Math.max(...speeds) > WILD * Math.min(...speeds) ? null : { normal: within(middle(speeds), SLOW, 6), side: skewed ? within(middle(offs), -TILT, TILT) : 0 };
+}
 export function restore(saved) {
   const fine = (v, low, high) => typeof v === 'number' && v >= low && v <= high;
-  return fine(saved?.normal, SLOW, 6) && fine(saved?.bias, -0.45, 0.45) ? { normal: saved.normal, bias: saved.bias } : null;
+  return fine(saved?.normal, SLOW, 6) && fine(saved.side, -TILT, TILT) ? { normal: saved.normal, side: saved.side } : null;
 }
-// Warum es danebenging. Ganz knappe Kraftfehler nennt es nur, wenn die Richtung stimmte.
-export function verdict(aim, need, force) {
-  const slack = Math.abs(aim - need) < 0.12 ? 0 : 0.02;
-  return force < 1 - slack ? 'zu schwach' : force > 1 + slack ? 'zu fest' : aim < need ? 'zu weit links' : 'zu weit rechts';
+// 1.0.0 maß denselben Schwung um die Hälfte schneller. Den Seitenzug nahm es schon bei bloßem Zittern an, der zieht nicht mit um.
+export const adopt = (old) => restore({ normal: old?.normal * 0.67, side: 0 });
+
+// Warum es danebenging, abgelesen am Flug: wo das Knäuel auf Höhe des Rands herunterkam oder vorher anstieß.
+export function verdict({ path, first }, room) {
+  const { x, z } = path.find((p, i) => i === first || p.y <= BIN.height), far = z - room.far;
+  return Math.abs(far) > Math.abs(x) ? (far < 0 ? 'zu schwach' : 'zu fest') : x < 0 ? 'zu weit links' : 'zu weit rechts';
 }

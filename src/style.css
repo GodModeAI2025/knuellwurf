@@ -8,7 +8,19 @@ main > :not(#stage) { grid-column: 2; }
 #stage { grid-area: 1 / 1 / span 4; position: sticky; top: 1.2rem; align-self: start; height: calc(100dvh - 2.4rem); min-height: 15rem; overflow: hidden; border-radius: .6rem; background: #12181b; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; } #stage:active { cursor: grabbing; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #flash { position: absolute; inset: 0 0 66%; display: grid; place-content: center; text-align: center; pointer-events: none; opacity: 0; font-weight: 900; line-height: 1; font-size: clamp(2.6rem, 11vmin, 7rem); -webkit-text-stroke: .1em #12181b; paint-order: stroke fill; }
-#flash small { font-size: .42em; margin-top: .3em; }
+/* Was die Kamera gemessen hat, weiß, und was nötig war, gold. Dieselben Angaben stehen in der Meldung. */
+#stage { container-type: inline-size; --type: clamp(.8rem, 2.6cqi + .42rem, 1.25rem); }
+#meter { position: absolute; inset: .6rem .6rem auto; margin: auto; max-width: 19.5em; padding: .5em .85em .7em; border: 1px solid #ffffff38; border-radius: .9em; background: #0d1216e0; pointer-events: none; font-size: var(--type); line-height: 1.3; }
+#meter p { display: flex; flex-wrap: wrap; gap: 0 .45em; margin: 0; } #meter p span { margin-left: auto; color: var(--gold); font-weight: 600; } #meter b { font-variant-numeric: tabular-nums; }
+#meter i { position: relative; display: block; height: .5em; margin: .3em 0 .55em; border-radius: 1em; background: #ffffff2e; } #meter i:last-child { margin-bottom: .1em; }
+#meter i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--own); border-radius: inherit; background: linear-gradient(90deg, #ffffff70, #fff 60%); transform-origin: left; animation: fill .5s cubic-bezier(.2, .8, .3, 1); }
+#meter i.way { background: linear-gradient(#fff9, #fff9) center / 1px 100% no-repeat, #ffffff2e; } #meter i.way::before { z-index: 1; inset: -.2em auto; left: var(--own); width: .9em; margin-left: -.45em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 30%, #c9c3b8); animation-name: pop; }
+#meter i::after { content: ""; position: absolute; inset: -.38em auto; left: var(--must); width: .26em; margin-left: -.13em; border-radius: 1em; background: var(--gold); box-shadow: 0 0 0 .13em #0d1216; }
+#meter.hit i::before { background: linear-gradient(90deg, #ffc24770, var(--gold) 60%); } #meter.hit i.way::before { background: radial-gradient(circle at 35% 30%, #fff 20%, var(--gold)); }
+@keyframes fill { from { transform: scaleX(0); } } @keyframes pop { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { #meter i::before { animation: none !important; } }
+#meter:not([hidden]) + #flash { inset: calc(1.1rem + 6.4 * var(--type)) 0 auto; font-size: clamp(1.6rem, 10cqi, 3.9rem); }
+#flash small { font-size: max(.42em, .95rem); margin-top: .3em; }
 
 /* Der Spielstand klebt als Notizzettel an der Seite. */
 #score { justify-self: start; width: 13.5rem; padding: 1.1rem 1.1rem .9rem; color: #2b2410; background: linear-gradient(#e9c95d, var(--note) 1.4rem); box-shadow: 0 .5rem .9rem -.4rem #000a; transform: rotate(-1.6deg); border-bottom-right-radius: 1.6rem .4rem; }
@@ -46,3 +58,5 @@ pre { max-height: 14rem; overflow: auto; font-size: .7rem; white-space: pre-wrap
   #score { width: 100%; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: .1rem .7rem; padding: .7rem .9rem; transform: none; } #score .now { font-size: 2.2rem; } #score .wind { grid-column: 1 / -1; margin: 0; }
 }
 @media (max-height: 30rem) and (orientation: landscape) { main { padding-block: .6rem; } #stage { top: .6rem; height: calc(100dvh - 1.2rem); min-height: 0; } h1 { font-size: 1.2rem; } #score { padding: .5rem .8rem; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 0 .6rem; width: 100%; transform: none; } #score .now { font-size: 1.8rem; } #score .wind { grid-column: 1 / -1; margin: 0; padding: .1rem 0 0; } }
+/* In flachen Fenstern steht die Karte dem Ventilator gegenüber, sonst läge sie bis zum nächsten Griff über dem Windschild. */
+@media (max-height: 50rem) and (min-aspect-ratio: 7/8) { #stage { --type: clamp(.68rem, 2.6cqi + .1rem, .9rem); } #meter { margin-right: 0; } #meter.left { margin: 0 auto 0 0; } }
