@@ -5,7 +5,7 @@ import { glide } from './gleiten.js';
 import { BLIND, hands } from './kamera.js';
 import { handPose, readHand } from './handpose.js';
 import { FIRST, TONES, blend, toneAt } from './haut.js';
-import { HAND, ROUNDS, WIPE, adopt, attempt, compare, learn, restore as restoreSwing, shot, verdict } from './schwung.js';
+import { HAND, ROUNDS, WIPE, adopt, attempt, compare, learn, restore as restoreSwing, shot, stuck, swipe, verdict } from './schwung.js';
 import { restore, score, slot } from './spiel.js';
 import { painter } from './bild.js';
 
@@ -27,7 +27,7 @@ const number = (v) => Math.abs(v).toLocaleString('de-DE', { minimumFractionDigit
 const breeze = () => `Wind ${number(state().wind)} von ${state().wind > 0 ? 'links' : 'rechts'}.`;
 // Nicht „zum Eimer“: Neben der Bildmitte zeigt der Weg dorthin im Bild viel schräger, als man im Raum werfen muss.
 const route = () => (helped() ? 'in Richtung der goldenen Pfeile' : 'nach oben'), hint = () => (helped() ? '' : ' Gerade hoch heißt geradeaus in den Raum.');
-const KEYS = 'Pfeiltasten zielen, Leertaste wirft.', WIPED = () => `Wisch mit Schwung ${route()} und lass los.${hint()}`, HOLD = () => `Schwing den Arm ${route()} und öffne die Hand.${hint()}`;
+const KEYS = 'Pfeiltasten zielen, Leertaste wirft.', WIPED = () => `Wisch ${route()} und lass in der Bewegung los.${hint()}`, HOLD = () => `Schwing den Arm ${route()} und öffne die Hand.${hint()}`;
 const GRAB = 'Greif nach dem Knäuel: Hand hin, Hand zu.', MISSED = 'Daneben gegriffen. Das Knäuel liegt vor dir auf dem Tisch.', SHOW = 'Zeig der Kamera deine offene Hand.', LEFT = 'Hand aus dem Bild. Das Knäuel liegt wieder auf dem Tisch. Geworfen ist es erst, wenn die Kamera deine offene Hand sieht.';
 
 // Vor dem ersten Spiel mit der Hand messen drei Würfe ohne Wind, wie schnell und in welche Richtung der Arm von allein schwingt. Auch sie fliegen so, wie sie geworfen wurden, ohne Hilfe.
@@ -78,7 +78,7 @@ const course = (from, how) => fly(room(), { ...how, wind: wind(), from });
 
 // Ein Wurf steht mit dem Loslassen fest. Gezählt und angesagt wird er erst, wenn man ihn sieht.
 const balls = []; // im Flug und am Boden
-let pending = null;
+let pending = null, misses = []; // misses: woran die letzten Würfe mit der Hand nacheinander scheiterten
 function toss(from, how, swung) {
   const now = wind(), flight = course(from, how);
   balls.push({ ...flight, start: performance.now(), from: view.grasp(room()) });
@@ -109,12 +109,15 @@ function settle() {
       return;
     }
     tries = null; flash('Los geht’s!'); render();
-    const pull = swing.side && `Weil alle drei Würfe ähnlich weit nach ${swing.side > 0 ? 'rechts' : 'links'} zogen, rechnet das Spiel ${Math.round(Math.abs(swing.side))} Grad heraus. `;
+    const pull = swing.side && `Weil alle drei Würfe ähnlich weit nach ${swing.side > 0 ? 'rechts' : 'links'} zogen, rechnet das Spiel ${Math.round(Math.abs(swing.side))} Grad heraus. Hast du absichtlich dorthin gezielt, wirf dich neu ein. `;
     return say(`Dein Schwung ist gemerkt, ${number(swing.normal * room().swing)} m/s reichen hier ohne Wind bis zum Eimer. ${pull || ''}Ab jetzt zählt es. ${breeze()}`);
   }
+  misses = byHand && !hit ? [...misses, why] : [];
+  const advise = stuck(misses) ? `Schon dreimal hintereinander ${misses.at(-1).replace('knapp ', '')}: Unter „Wurf einstellen“ kannst du dich neu einwerfen. ` : '';
+  if (advise) misses = [];
   if (hit) flash(record ? 'Rekord!' : 'Drin!', series > 1 ? `Serie ${series}` : ''); else flash('Daneben', why[0].toUpperCase() + why.slice(1));
   render();
-  if (!holding()) say(`${hit ? 'Drin!' : `Daneben, ${why}.`} Serie ${series}${!hit && lost > 1 ? `, vorher ${lost}` : ''}${record ? ', neuer Rekord' : ''}. ${byHand ? `Schwung ${swung.said.swing.join(', ')}. Richtung ${swung.said.way.join(', ')}. ` : ''}Nächster ${breeze()}`);
+  if (!holding()) say(`${hit ? 'Drin!' : `Daneben, ${why}.`} Serie ${series}${!hit && lost > 1 ? `, vorher ${lost}` : ''}${record ? ', neuer Rekord' : ''}. ${byHand ? `Schwung ${swung.said.swing.join(', ')}. Richtung ${swung.said.way.join(', ')}. ` : ''}${advise}Nächster ${breeze()}`);
 }
 
 function launch(spot, moved, own, byHand) {
@@ -131,7 +134,7 @@ const cam = hands({ $, say, mirror: () => mirror, ready(message) { settle(); han
 // Bleibt das Kamerabild stehen, sperrt die Hand Maus und Tasten nicht länger als eine verlorene Hand.
 const patience = () => Math.max(LOST, 2 * cam.thrower.gap); // Auf sehr langsamen Geräten kommt seltener als alle 0,9 s ein Bild.
 const holding = () => Boolean(press || (cam.thrower?.held && performance.now() - cam.thrower.held.t <= patience()));
-const idle = () => (cam.running ? (cam.thrower?.held ? HOLD() : cam.thrower?.hands.length ? GRAB : SHOW) : 'Nimm das Knäuel, wisch mit Schwung nach oben und lass los. Oder schalte die Kamera an.');
+const idle = () => (cam.running ? (cam.thrower?.held ? HOLD() : cam.thrower?.hands.length ? GRAB : SHOW) : 'Wische das Knäuel nach oben und lass in der Bewegung los. Weiß zeigt deinen Schwung.');
 
 const clear = () => { settle(); lull.until = 0; blowing = null; $('meter').hidden = true; };
 function take(message) {
@@ -148,14 +151,17 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => { if (press?.id === e.pointerId) { press.track.push(point(e)); if (press.track.length > 60) press.track.shift(); } });
 stage.addEventListener('pointerup', (e) => {
   if (press?.id !== e.pointerId) return;
-  // Wer still hält und dann wischt, hinterlässt eine Lücke. Darum zählt höchstens das Zeitfenster selbst.
-  const { track } = press, end = point(e), start = track.findLast((p) => p.t <= end.t - 90) ?? track[0], time = Math.min(Math.max(end.t - start.t, 16), 110) / 1000, { side } = view.size;
+  const end = point(e), moved = swipe(press.track, end, view.size.side);
   press = null;
-  const right = (end.x - start.x) / side / time, up = (start.y - end.y) / side / time, speed = Math.hypot(right, up);
-  if (speed < 0.35 || up < speed * 0.3) return say('Fallen gelassen. Wisch mit Schwung nach oben und lass dabei los.');
-  launch(view.hold(end, room()), { right, ahead: up, speed }, { normal: WIPE, side: 0 });
+  if (moved.speed < 0.35 || moved.ahead < moved.speed * 0.3) return say('Fallen gelassen. Wisch mit Schwung nach oben und lass dabei los.');
+  launch(view.hold(end, room()), moved, { normal: WIPE, side: 0 });
 });
-for (const end of ['pointercancel', 'lostpointercapture']) stage.addEventListener(end, (e) => { if (press?.id === e.pointerId) { press = null; say(idle()); } });
+function cancelSwipe() {
+  if (!press) return;
+  press = null; say(idle());
+}
+for (const end of ['pointercancel', 'lostpointercapture']) stage.addEventListener(end, (e) => { if (press?.id === e.pointerId) cancelSwipe(); });
+window.addEventListener('blur', cancelSwipe);
 stage.addEventListener('contextmenu', (e) => e.preventDefault());
 stage.addEventListener('keydown', (e) => {
   const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], shoot = e.key === ' ' || e.key === 'Enter';
@@ -215,8 +221,11 @@ function draw() {
   const keys = mode === 'keys' && !pending && now >= lull.until, caught = !press && hand && holding(), held = press ? view.hold(press.track.at(-1), room()) : caught ? hand : keys ? ready() : null, blow = pending?.wind ?? (!held && now < lull.until ? lull.wind : wind());
   if (blow !== blowing) { blowing = blow; render(); } // Der Zettel zeigt denselben Wind wie das Schild.
   // Beim Schwingen zeigt die Linie den Wurf, der trifft. Mit den Tasten zeigt sie den, der gleich fliegt.
-  const path = pending || !held || !(keys ? easy : helped()) ? null : course(...(keys ? aimed() : origin(held)));
-  view.draw(now, { room: room(), key, wind: blow, balls, held, hand: press || !hand ? null : { ...hand, held: caught, tone: TONES[tone] ?? toneAt(skin?.at ?? 2) }, path, flying: Boolean(pending) || now < lull.until, target: keys && !easy ? aim : null });
+  const guide = pending || !held || !(keys ? easy : helped()) ? null : keys ? aimed() : origin(held);
+  const path = guide && course(...guide);
+  // Der weiße Zeiger folgt dem gemessenen Wisch, der goldene dem Ziel. Abbremsen zählt bis zum Loslassen.
+  const motion = press && { ...swipe(press.track, { ...press.track.at(-1), t: now }, view.size.side), force: guide?.[1].force };
+  view.draw(now, { room: room(), key, wind: blow, balls, held, motion, hand: press || !hand ? null : { ...hand, held: caught, tone: TONES[tone] ?? toneAt(skin?.at ?? 2) }, path, flying: Boolean(pending) || now < lull.until, target: keys && !easy ? aim : null });
   $('tones').hidden = !cam.thrower || !view.solid; $('plain').hidden = !cam.thrower || view.solid; // vor dem ersten Kamerabild steht noch nicht fest, was der Browser kann
   loop();
 }
@@ -231,7 +240,7 @@ $('tones').append(...[null, ...TONES].map((color, i) => {
   if (color) { dot.style.background = `rgb(${color.map((v) => Math.round(v * 255)).join()})`; }
   input.addEventListener('change', () => { tone = i ? i - 1 : null; save(); }); label.append(input, dot); return label;
 }));
-$('again').addEventListener('click', () => { clear(); swing = null; tries = cam.running ? [] : null; render(); say(cam.running ? `Einwerfen: Wirf ${ROUNDS} Mal so, wie es sich normal anfühlt. ${idle()}` : 'Beim nächsten Einschalten der Kamera wirfst du dich neu ein.'); });
+$('again').addEventListener('click', () => { clear(); swing = null; misses = []; tries = cam.running ? [] : null; render(); say(cam.running ? `Einwerfen: Wirf ${ROUNDS} Mal so, wie es sich normal anfühlt. ${idle()}` : 'Beim nächsten Einschalten der Kamera wirfst du dich neu ein.'); });
 $('trace').addEventListener('click', () => {
   const data = cam.trace();
   if (!data.frames.length) return say('Noch nichts aufgezeichnet. Schalte die Kamera an und wirf ein paarmal.');

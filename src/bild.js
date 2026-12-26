@@ -1,4 +1,5 @@
 // Zeichnet Raum, Eimer, Ventilator und Knäuel. Alles hängt an project(), damit Bild und Flug zusammenpassen.
+import { WIPE, pace } from './schwung.js';
 import { ARM, BALL, BIN, FAN, locate, project } from './raum.js';
 import { lens } from './gesture.js';
 import { STEP, WIDEN, air, blower, drop } from './flug.js';
@@ -253,6 +254,22 @@ export function painter(back, scene) {
     line(color, 3);
   }
   // Easy Mode: In diese Richtung muss die Hand schwingen. Das ist oft eine andere als die der Linie, denn die läuft im Bild auf den fernen Eimer zu.
+  // Das Bild zeigt die letzten 90 ms. Die Kerbe steht für das zum Eimer nötige Tempo.
+  function compass({ right, ahead, speed }, { x, y }, size, normal, force) {
+    const radius = Math.max(23, size * 1.15), angle = (v) => Math.PI * (0.76 + 0.74 * clamp(v / normal, 0, 2));
+    pen.save(); pen.translate(x, y); pen.lineCap = pen.lineJoin = 'round';
+    pen.beginPath(); pen.arc(0, 0, radius, angle(0), angle(2 * normal)); line('#142027bf', 7);
+    if (speed > 0) { pen.beginPath(); pen.arc(0, 0, radius, angle(0), angle(speed)); line('#fff', 3.5); }
+    if (force) {
+      pen.save(); pen.rotate(angle(pace(force, normal)));
+      pen.beginPath(); pen.moveTo(radius - 6, 0); pen.lineTo(radius + 6, 0); line(GOLD, 4); pen.restore();
+    }
+    if (speed >= 0.35) {
+      pen.rotate(Math.atan2(right, ahead));
+      pen.beginPath(); pen.moveTo(-7, 11 - radius); pen.lineTo(0, 2 - radius); pen.lineTo(7, 11 - radius); line('#fff', 3.5);
+    }
+    pen.restore();
+  }
   function lead({ path: [a, b] }, { x, y }, r, now) {
     const run = calm.matches ? 9 : now / 1000 * 3;
     pen.save(); pen.translate(x, y); pen.rotate(Math.atan2(b.x - a.x, b.z - a.z)); pen.lineCap = pen.lineJoin = 'round';
@@ -314,7 +331,7 @@ export function painter(back, scene) {
     // Ob die Hand in 3D zu sehen ist. Solange der Zeichner lädt, zählt das mit, sonst blitzte beim Start der Handschuh auf.
     get solid() { return Boolean(brush && (brush.ok || performance.now() - since < 3000)); },
     // held: Stelle der Hand mit Knäuel, hand: ihre Lage, Knochen, Haltung, ihr Ton und ob sie hält, path: Vorschau, flying: ein Wurf ist unterwegs, target: Fadenkreuz am Eimer in Metern
-    draw(now, { room, key, wind, balls, held, hand, path, flying, target }) {
+    draw(now, { room, key, wind, balls, held, motion, hand, path, flying, target }) {
       if (dirty) resize();
       enter(key);
       if (!w || !h || !art.ready) return; // Bis der neue Raum da ist, bleibt das letzte Bild stehen.
@@ -336,6 +353,12 @@ export function painter(back, scene) {
       fan(now, wind); if (wind) sign(room, wind, now);
       for (const b of [...front.filter((b) => b.p.z <= grille), ...(wind ? [...stream(room, now, wind), ...list.filter((b) => b.place === 'front' && b.t < (b.path.length - 1) * STEP).flatMap((b) => gust(room, b, wind))] : [])].sort((a, b) => b.p.z - a.p.z)) b.path ? ball(room, b) : waft(room, b); // Staub fliegt vor und hinter dem Knäuel vorbei.
       for (const b of list) burst(room, b);
+      if (!held && !hand && !flying) {
+        const c = at(room, 0, BIN.height, room.far), r = c.m * BIN.top;
+        const rim = pen.createLinearGradient(c.x - r, c.y, c.x + r, c.y);
+        rim.addColorStop(0, '#fff3c633'); rim.addColorStop(0.35, '#fff5cb'); rim.addColorStop(0.75, '#ffb859'); rim.addColorStop(1, '#fff3c62e');
+        loop(room, BIN.height, room.far, BIN.top); pen.lineWidth = clamp(r * 0.06, 1.8, 3.6); pen.strokeStyle = rim; pen.stroke();
+      }
       if (path) trail(room, path, now);
       if (target !== null) cross(room, target, '#fff');
       // Nach einem Grafikverlust kommt der alte Zeichner nicht wieder, ein neuer schon. Nach drei Versuchen bleibt es beim gemalten Handschuh.
@@ -359,6 +382,7 @@ export function painter(back, scene) {
       } else if (!hand || this.solid) paper(); // Der Zeichner lädt noch.
       else if (hand.held) wear(hand, paper); else { paper(); wear(hand); }
       if (path) lead(path, s, p.r * s.m, now);
+      if (motion) compass(motion, s, p.r * s.m, WIPE * room.swing, motion.force);
       last = now;
     },
   };

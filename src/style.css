@@ -60,3 +60,8 @@ pre { max-height: 14rem; overflow: auto; font-size: .7rem; white-space: pre-wrap
 @media (max-height: 30rem) and (orientation: landscape) { main { padding-block: .6rem; } #stage { top: .6rem; height: calc(100dvh - 1.2rem); min-height: 0; } h1 { font-size: 1.2rem; } #score { padding: .5rem .8rem; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 0 .6rem; width: 100%; transform: none; } #score .now { font-size: 1.8rem; } #score .wind { grid-column: 1 / -1; margin: 0; padding: .1rem 0 0; } }
 /* In flachen Fenstern steht die Karte dem Ventilator gegenüber, sonst läge sie bis zum nächsten Griff über dem Windschild. */
 @media (max-height: 50rem) and (min-aspect-ratio: 7/8) { #stage { --type: clamp(.68rem, 2.6cqi + .1rem, .9rem); } #meter { margin-right: 0; } #meter.left { margin: 0 auto 0 0; } }
+
+.shortcut { margin: 0 0 1rem; font-size: .88rem; font-weight: 600; }
+.shortcut kbd { display: inline-block; font: inherit; padding: .07rem .36rem; border: 1px solid #fff7; border-bottom-width: 3px; border-radius: .3rem; background: #0e162780; }
+.shortcut kbd + kbd { margin-left: .4rem; }
+@media (pointer: coarse), (max-width: 35rem) { .shortcut { display: none; } }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { START, fly, need } from '../src/flug.js';
 import { ARM, BIN, ROOMS } from '../src/raum.js';
-import { HAND, adopt, attempt, compare, learn, pace, power, restore, shot, steer, verdict } from '../src/schwung.js';
+import { HAND, adopt, attempt, compare, learn, pace, power, restore, shot, steer, swipe, stuck, verdict } from '../src/schwung.js';
 import { blow } from '../src/spiel.js';
 
 const DEGREE = Math.PI / 180, rooms = Object.values(ROOMS), CALM = { slope: 0, force: 1 }, OWN = { normal: HAND, side: 0 }, near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what ?? ''} ${a} statt ${b}`);
@@ -133,4 +133,17 @@ test('Simulation: Übung zahlt sich aus, Glück kaum', () => {
     const [low, high] = bounds[key][Number(easy)], share = 100 * skilled / COUNT, luck = 100 * wild / COUNT; if (process.env.ZAHLEN) console.log(room.name, easy ? 'mit' : 'ohne', 'geübt', share.toFixed(1), 'fuchteln', luck.toFixed(1));
     assert.ok(share >= low && share <= high, `${room.name} ${easy}: geübt ${share.toFixed(1)} %`); assert.ok(luck <= 15 && luck < share / 2, `${room.name} ${easy}: Fuchteln ${luck.toFixed(1)} %`);
   }
+});
+test('erst drei Fehlwürfe nacheinander mit derselben falschen Kraft sprechen für neues Einwerfen', () => {
+  for (const whys of [['zu schwach', 'knapp zu schwach', 'zu schwach'], ['zu weit links', 'zu fest', 'zu fest', 'zu fest']]) assert.equal(stuck(whys), true, whys.join());
+  for (const whys of [[], ['zu fest', 'zu fest'], ['zu schwach', 'zu fest', 'zu schwach'], ['zu weit links', 'zu weit links', 'zu weit links']]) assert.equal(stuck(whys), false, whys.join());
+});
+
+test('Wischen nach kurzem und langem Zögern, Richtung und Tempo', () => {
+  const track = [{ x: 90, y: 170, t: 0 }, { x: 100, y: 120, t: 1200 }];
+  const a = swipe(track, { x: 130, y: 80, t: 1300 }, 500);
+  assert.deepEqual(a, { right: 0.6, ahead: 0.8, speed: 1 });
+  assert.equal(swipe(track, { x: 45, y: 120, t: 8000 }, 500).right, -1);
+  assert.equal(swipe(track, track.at(-1), 500).ahead > 0, true);
+  assert.equal(swipe([track[0]], track[0], 500).speed, 0);
 });

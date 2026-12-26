@@ -14,6 +14,14 @@ const SKEW = 3, TILT = 10;           // Grad: Ab SKEW zieht ein Probewurf zur Se
 // Eine Kamera misst Tempo nur auf ein Fünftel genau, darum zählt ein kleiner Unterschied halb und ein großer ganz. Mehr bleibt immer mehr, eine Totzone gibt es nicht.
 const soft = (off, wide) => off * (1 - 0.5 * Math.exp(-((off / wide) ** 2)));
 
+// Die letzten 90 ms zählen. Auch nach einer Pause vor dem Wisch zählt höchstens das Zeitfenster selbst.
+export function swipe(track, end, side) {
+  const start = track.findLast((p) => p.t <= end.t - 90) ?? track[0];
+  const distance = side * within(end.t - start.t, 16, 110) / 1000;
+  const right = (end.x - start.x) / distance, ahead = (start.y - end.y) / distance;
+  return { right, ahead, speed: Math.hypot(right, ahead) };
+}
+
 // normal: eigener Schwung bis zum Eimer dieses Raums. Kraft 1 reicht ohne Wind genau bis dorthin. Im Easy Mode rückt sie höchstens halb an die nötige Kraft heran.
 export function power(speed, normal, need, easy) {
   const force = soft(Math.log(speed / normal), 0.8), goal = Math.log(need);
@@ -49,6 +57,8 @@ export function restore(saved) {
   const fine = (v, low, high) => typeof v === 'number' && v >= low && v <= high;
   return fine(saved?.normal, SLOW, 6) && fine(saved.side, -TILT, TILT) ? { normal: saved.normal, side: saved.side } : null;
 }
+// Drei zaghafte Probewürfe sehen aus wie drei gute. Dass das Einwerfen nicht stimmt, zeigt sich erst, wenn danach dreimal hintereinander die Kraft auf dieselbe Weise nicht passt.
+export const stuck = (whys) => { const [a, b, c] = whys.slice(-3).map((w) => w.replace('knapp ', '')); return a === b && b === c && /^zu (schwach|fest)$/.test(a); };
 // 1.0.0 maß denselben Schwung um die Hälfte schneller. Den Seitenzug nahm es schon bei bloßem Zittern an, der zieht nicht mit um.
 export const adopt = (old) => restore({ normal: old?.normal * 0.67, side: 0 });
 

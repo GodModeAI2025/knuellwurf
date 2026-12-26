@@ -165,6 +165,35 @@ test('mehrere Würfe hintereinander', () => {
   const one = [...grab, swing(300, [0, 0], [0, 0.36], { let: 0.6 }), swing(500, [0, 0.36], [0, 0], { let: 0 })];
   assert.equal(run([...one, ...one, ...one], { shake: 1 }).types, 'take throw take throw take throw');
 });
+// Beim Öffnen wirkt eine echte Hand in den Raumpunkten um etwa ein Viertel größer, obwohl sie gleich weit weg bleibt.
+const JUMP = 1.24;
+test('in Ruhe geöffnet: Der Größensprung der Finger ist kein Wurf, auch wenn die Hand 8 mm rutscht', () => {
+  for (const fps of [15, 30, 60]) for (const [right, up] of [[0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7]]) {
+    const slip = 0.008 * SCALE;
+    assert.equal(run([...grab, [400, () => [hand(cx + right * slip, cy - up * slip, OPEN, SCALE * JUMP)]]], { fps }).types, 'take drop', `${fps} Bilder, ${right} ${up}`);
+  }
+});
+test('im Schwung geöffnet: Der Größensprung der Finger verbiegt weder Richtung noch Tempo', () => {
+  const thrown = (fps, by) => run([...grab, [300, (p) => [hand(cx + 0.0635 * ease(p) * SCALE, cy - 0.36 * ease(p) * SCALE, p > 0.6 ? OPEN : SHUT, SCALE * (p > 0.6 ? by : 1))]], [300, () => [hand(cx + 0.0635 * SCALE, cy - 0.36 * SCALE, OPEN, SCALE * by)]]], { fps }).events[1];
+  for (const fps of [15, 24, 30, 60]) for (const by of [0.97, JUMP, 1.46]) {
+    const { type, right, ahead, speed } = thrown(fps, by); assert.equal(type, 'throw');
+    near(Math.atan2(right, ahead) * 180 / Math.PI, 10, 1, `Grad bei ${fps} Bildern, Sprung ${by}`); near(speed / thrown(fps, 1).speed, 1, 0.05, `Tempo bei ${fps} Bildern, Sprung ${by}`);
+  }
+});
+test('lockert sich der Griff und kommt die Hand dann näher, zählt der neue Abstand', () => {
+  // Von 85 auf 60 cm herangeholt, die Finger halb offen, dann 36 cm hoch in 0,3 s: Spitze 1,8 m/s.
+  const far = LENS / 0.85, loose = 0.28, way = (p) => hand(cx, cy, loose, LENS / (0.85 - 0.25 * ease(p)));
+  for (const fps of [15, 30, 60]) {
+    const { events, types } = run([[400, () => [hand(cx, cy, OPEN, far)]], [400, () => [hand(cx, cy, SHUT, far)]], [600, (p) => [way(p)]], swing(300, [0, 0], [0, 0.36], { grip: loose, let: 0.6 }), still(300, OPEN, cx, cy - 0.72)], { fps });
+    assert.equal(types, 'take throw', `${fps} Bilder`); near(events[1].speed, 1.8, 0.3, `Tempo bei ${fps}`);
+  }
+});
+test('wer den Arm sinken lässt und dabei die Hand öffnet, wirft nicht, auch wenn sie dabei näher kommt', () => {
+  for (const fps of [15, 30, 60]) for (const by of [1, JUMP]) for (const [ms, down, closer] of [[500, 0.3, 0], [300, 0.4, 0.15]]) {
+    const at = (p, open) => hand(cx, cy + down * ease(p) * SCALE, open, LENS / (0.6 - closer * ease(p)) * (open === OPEN ? by : 1));
+    assert.equal(run([...grab, [ms, (p) => [at(p, p > 0.5 ? OPEN : SHUT)]], [300, () => [at(1, OPEN)]]], { fps }).types, 'take drop', `${down} m, ${fps} Bilder, Sprung ${by}`);
+  }
+});
 test('Bewegung: ein verrutschtes Bild verfälscht das Tempo nur wenig', () => {
   const track = Array.from({ length: 13 }, (_, i) => ({ t: i * 17, x: 0, y: 1 - (i * 0.017 + (i === 7 ? 0.03 : 0)) * 2, scale: 2, far: 0.6 })); near(motion(track, 204).pace, 1.2, 0.2);
 });

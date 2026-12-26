@@ -2,9 +2,11 @@
 
 Papier zerknüllen, zielen, werfen. Die Webcam sieht deiner Hand zu, der Ventilator pustet dazwischen, und am Ende liegt das Knäuel im Eimer oder daneben.
 
+[**Spielszene als GIF** · 3,6 s](bilder/spiel.gif) · [Vorher und nachher](PROMPT.md#bildvergleich) · [Steuerung](PROMPT.md#bedienung) · [Architektur](docs/ARCHITEKTUR.md)
+
 **[Knüllwurf spielen](https://godmodeai2025.github.io/knuellwurf/)**
 
-![Büro mit Papierkorb und Ventilator. Vorn über dem Tisch hält eine Hand das Knäuel, goldene Pfeile zeigen, wohin sie schwingen muss, eine goldene Linie die Bahn in den Eimer](docs/spiel.jpg)
+![Papierknäuel vor dem Wurf im Büro. Die gelben Pfeile zeigen die empfohlene Wurfrichtung bei Seitenwind.](docs/spiel.jpg)
 
 ## Spielen
 
@@ -14,7 +16,9 @@ Die Seite oben öffnen oder `index.html` herunterladen und doppelklicken. Dann �
 2. Vor dir auf dem Tisch liegt ein Knäuel. Greif hin und schließ die Hand, locker reicht.
 3. Schwing den Arm nach oben und öffne dabei die Hand. Gerade hoch heißt geradeaus in den Raum, nach links geneigt heißt nach links, und je schneller du schwingst, desto weiter fliegt das Papier. Ein zu schwacher Wurf landet davor, ein zu fester dahinter.
 
-Öffnest du die Hand in Ruhe, fällt das Knäuel nur auf den Tisch, ohne Fehlwurf. Auch wer den Arm mit dem Knäuel sinken lässt, wirft nicht.
+Schwing nach oben und stoß nicht zur Kamera hin. Bewegung auf die Kamera zu misst sie viel schlechter, so ein Wurf kommt zu schwach an und bei flachem Arm auch schief.
+
+Öffnest du die Hand in Ruhe, fällt das Knäuel nur auf den Tisch, ohne Fehlwurf. Auch wer den Arm mit dem Knäuel sinken lässt, wirft nicht, solange die Hand dabei zu bleibt. Geht sie auf, während sich der Arm noch langsam hebt oder zur Seite bewegt, hält das Spiel das manchmal für einen sanften Wurf.
 
 Ohne Kamera nimmst du es mit Maus oder Finger, wischst mit Schwung nach oben und lässt los. Mit der Tastatur zielen die Pfeiltasten und die Leertaste wirft, immer mit passender Kraft.
 
@@ -22,7 +26,7 @@ Ohne Kamera nimmst du es mit Maus oder Finger, wischst mit Schwung nach oben und
 
 **Richtung.** Gerade nach oben geschwungen heißt geradeaus in den Raum, egal wo die Hand gerade ist. Das gilt für Maus und Finger genauso. Ziel also nicht schräg auf den Eimer im Bild: Hältst du das Knäuel neben der Bildmitte, sieht der Weg dorthin viel schräger aus, als du werfen musst.
 
-**Einwerfen.** Beim ersten Mal wirfst du dreimal zur Probe, ohne Wind und ohne Hilfe. Auch diese Würfe fliegen so, wie du sie wirfst. Das Spiel merkt sich daran deinen üblichen Schwung, danach zählt es. Waren die drei sehr verschieden schnell, sagt es das und lässt dich weiter einwerfen. Zeigen alle drei ähnlich weit zur selben Seite, etwa weil die Kamera schräg steht, rechnet es das ab da heraus, höchstens 10 Grad, und nennt dir den Winkel.
+**Einwerfen.** Beim ersten Mal wirfst du dreimal zur Probe, ohne Wind und ohne Hilfe. Auch diese Würfe fliegen so, wie du sie wirfst. Das Spiel merkt sich daran deinen üblichen Schwung, danach zählt es. Waren die drei sehr verschieden schnell, sagt es das und lässt dich weiter einwerfen. Zeigen alle drei ähnlich weit zur selben Seite, etwa weil die Kamera schräg steht, rechnet es das ab da heraus, höchstens 10 Grad, und nennt dir den Winkel. Drei zaghafte Würfe kann es nicht von drei normalen unterscheiden. Landest du danach dreimal hintereinander zu kurz oder zu weit, schlägt es vor, dich neu einzuwerfen.
 
 **Wind.** Bei jedem Wurf bläst der Ventilator anders. Die Zahl über ihm sagt, wie stark, und den Luftstrahl siehst du als helle Schlieren vor dem Eimer. Mit der Entfernung wird er breiter und schwächer. Dein Knäuel fliegt erst fast gerade, dann erfasst es der Strahl und drückt es weg, am Boden rollt es noch weiter. Halt dagegen. Weil der Ventilator schräg zu dir steht, bremst er das Papier auch, bei starkem Wind brauchst du also etwas mehr Schwung.
 
@@ -48,7 +52,8 @@ Ohne Kamera nimmst du es mit Maus oder Finger, wischst mit Schwung nach oben und
 ## Was die Kamera nicht messen kann
 
 - **Wie steil du wirfst.** Den Winkel nach oben trifft die Messung viel zu ungenau. Darum fliegt jedes Knäuel gleich steil los, egal ob du hoch oder flach schwingst.
-- **Das genaue Tempo.** In nachgebildeten Würfen schwankt es um knapp ein Fünftel, die Richtung um gut 2 Grad. Bei echten Händen auf Videos waren es bis zu 5 Grad. Ein kleiner Unterschied im Tempo zählt darum halb, ein großer ganz.
+- **Das genaue Tempo.** In nachgebildeten Würfen schwankt es um knapp ein Fünftel, die Richtung um gut 2 Grad. Bei echten Händen auf Videos waren es bis zu 5 Grad. Ein kleiner Unterschied im Tempo zählt darum halb, ein großer ganz. Von zwei Würfen, von denen einer 30 Prozent schneller ist, landet der schnellere in knapp neun von zehn Fällen weiter hinten.
+- **Wie groß deine Hand ist.** Eine kleine Hand gilt als weiter weg, ihr Schwung kommt um bis zu ein Fünftel zu stark an. Das Einwerfen gleicht es aus, darum sollte sich jede Person selbst einwerfen.
 - **Was außerhalb des Bilds passiert.** Lässt du los, wenn die Kamera deine Hand nicht sieht, ist es nur ein Wurf, wenn sie binnen knapp einer Sekunde offen zurückkommt.
 
 Auch ein guter Wurf geht deshalb öfter daneben. Durchgerechnet mit diesen Fehlern trifft jemand mit ruhigem Arm im Büro mit Easy Mode etwa vier von zehn Würfen, ohne etwa zwei. In der Wartehalle und im Keller ist es deutlich schwerer.

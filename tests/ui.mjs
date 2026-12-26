@@ -98,6 +98,19 @@ async function check(name) {
     assert.deepEqual(r.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.target).join(' ')), []);
   };
 
+  await step('Fokusverlust bricht den Wurf ab', async () => {
+    const page = await open(), before = await stored(page);
+    const { x, y, width, height } = await page.locator('#stage').boundingBox();
+    await page.mouse.move(x + width / 2, y + height * 0.67); await page.mouse.down();
+    await page.waitForTimeout(460); await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await page.mouse.move(x + width / 2, y + height * 0.44); await page.mouse.up();
+    await page.waitForTimeout(85);
+    const after = await stored(page);
+    assert.deepEqual(after.states, before.states);
+    await page.focus('#stage'); await page.keyboard.press('ArrowLeft');
+    assert.match(await status(page), /Geht/);
+    await page.context().close();
+  });
   await step('Maus: Treffer, Serie, Rekord, Fehlwurf, Neuladen im Flug', async () => {
     const page = await open(); await page.waitForTimeout(200);
     for (let n = 1; n <= 3; n++) { await wipe(page, 'buero', await wind(page, 'buero-easy')); await says(page, `Drin! Serie ${n}`); }
@@ -157,14 +170,14 @@ async function check(name) {
   });
   await step('Kraft zählt, Fallenlassen und Abbruch nicht', async () => {
     const page = await open({ store: { easy: false, states: states(2, { series: 3, best: 3 }) } });
-    await wipe(page, 'buero', 2, { speed: 0.2, ms: 200 }); assert.match(await status(page), /^Fallen gelassen/); await wipe(page, 'buero', 2, { end: 'pointercancel' }); assert.match(await status(page), /^Nimm das Knäuel, wisch mit Schwung nach oben/);
+    await wipe(page, 'buero', 2, { speed: 0.2, ms: 200 }); assert.match(await status(page), /^Fallen gelassen/); await wipe(page, 'buero', 2, { end: 'pointercancel' }); assert.match(await status(page), /^Wische das Knäuel nach oben und lass in der Bewegung los/);
     assert.equal((await stored(page)).states.buero.series, 3); await wipe(page, 'buero', 2); await says(page, 'Drin! Serie 4');
     await wipe(page, 'buero', await wind(page, 'buero'), { times: 0.6, ms: 200 }); await says(page, 'Daneben, zu schwach. Serie 0, vorher 4');
     const meter = page.locator('#meter'); assert.match(await meter.textContent(), /^Schwung60\s%nötig etwa 100Richtung(.+)nötig \1$/); assert.doesNotMatch(await status(page), /m\/s/, 'Meter gibt es nur vor der Kamera');
     await wipe(page, 'buero', await wind(page, 'buero'), { times: 1.6, ms: 90 }); assert.equal(await meter.isVisible(), false, 'weg, sobald das nächste Knäuel in der Hand liegt'); await says(page, 'Daneben, zu fest'); assert.match(await meter.textContent(), /^Schwung160/);
     await page.locator('#rooms label', { hasText: ROOMS.halle.name }).click(); await wipe(page, 'halle', 2, { speed: WIPE }); await says(page, 'Daneben, zu schwach'); await page.context().close(); // Was im Büro reicht, ist hier zu wenig.
     // Ohne Easy Mode sagt das Spiel, was zählt: gerade hoch. Bei wenig Wind trifft das auch neben der Bildmitte.
-    for (const x of [0.35, 0.6]) { const page = await open({ store: { easy: false, states: states(0.4) } }), b = await box(page); await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.9); await page.mouse.down(); assert.match(await status(page), /^Wisch mit Schwung nach oben und lass los\. Gerade hoch heißt geradeaus/); await page.mouse.up(); await wipe(page, 'buero', 0.4, { straight: true, at: [x, 0.5] }); await says(page, 'Drin! Serie 1'); await page.context().close(); }
+    for (const x of [0.35, 0.6]) { const page = await open({ store: { easy: false, states: states(0.4) } }), b = await box(page); await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.9); await page.mouse.down(); assert.match(await status(page), /^Wisch nach oben und lass in der Bewegung los\. Gerade hoch heißt geradeaus/); await page.mouse.up(); await wipe(page, 'buero', 0.4, { straight: true, at: [x, 0.5] }); await says(page, 'Drin! Serie 1'); await page.context().close(); }
   });
   await step('Stand aus 1.0.0: Rekorde zählen neu und bleiben liegen, Schwung und Einstellungen ziehen um', async () => {
     const old = JSON.stringify({ room: 'halle', easy: false, mirror: true, tone: 3, swing: { normal: 2, bias: 0.3 }, states: states(2, { series: 4, best: 9 }) }), page = await open({ old });
@@ -192,13 +205,17 @@ async function check(name) {
     await page.click('#camera'); await says(page, 'Greif nach', 40000); assert.deepEqual(await page.evaluate(() => [window.wunsch.audio, window.spuren.length]), [false, 1]);
     assert.deepEqual(await page.evaluate(() => [window.start.length > 0, window.start.some(Boolean)]), [true, false], 'kein Hinweis zum Handschuh, solange noch geladen wird');
     const seen = () => page.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return [r.width > 100, getComputedStyle(document.getElementById('view')).opacity]; }); assert.deepEqual(await seen(), [false, '0'], 'eigenes Bild ist aus');
-    // Probewürfe fliegen, wie sie geworfen wurden: erst viel zu lahm, dann hastig, dann ruhig. Sind sie zu verschieden, geht es weiter. Wie schnell die Kamera einen Schwung misst, schwankt mit der Rechenlast, darum gilt, was auf der Karte steht.
-    const CALM = 500, speeds = []; // Bei 10 Bildern je Sekunde sieht die Kamera von einem schnelleren Schwung vor dem Loslassen nur zwei.
-    for (const ms of [900, 250, CALM, CALM, CALM, CALM, CALM]) {
+    // Die alte 900-ms-Bewegung liegt an der Grenze zum Fallenlassen. Beides mit Abstand zur Grenze prüfen.
+    await grab(); await swing({ ms: 1350 }, 0);
+    assert.match(await status(page), /^Fallen gelassen/);
+    assert.match(await page.locator('#score').textContent(), /Einwerfen1\/3/);
+    const SOFT = 680, CALM = 500, speeds = [];
+    for (const ms of [SOFT, 250, CALM, CALM, CALM, CALM, CALM]) {
       const n = Math.min(speeds.length + 1, 3); assert.match(await page.locator('#score').textContent(), new RegExp(`Einwerfen${n}/3`)); await grab(); assert.equal(await golden(page), 0, 'eingeworfen wird ohne Pfeile und Linie'); assert.match(await status(page), /^Schwing den Arm nach oben/); if (n === 2) await shot(page, 'einwerfen');
-      await swing({ ms }); await page.waitForFunction(() => /^(Probewurf|De?in)/.test(document.getElementById('status').textContent), null, { timeout: 8000 });
+      await swing({ ms }); assert.doesNotMatch(await status(page), /^Fallen/, 'Fehlender Probewurf bei ' + ms + ' ms');
+      await page.waitForFunction(() => /^(Probewurf|De?in)/.test(document.getElementById('status').textContent), null, { timeout: 8000 });
       const said = await status(page); speeds.push(+(await page.locator('#meter').textContent()).match(/^Schwung([\d,]+)/)[1].replace(',', '.'));
-      if (speeds.length < 3) { assert.match(said, ms === 900 ? /^Probewurf 1 von 3 war zu schwach/ : /^Probewurf 2 von 3 /); continue; }
+      if (speeds.length < 3) { assert.match(said, ms === SOFT ? /^Probewurf 1 von 3 war zu schwach/ : /^Probewurf 2 von 3 /); continue; }
       const last = speeds.slice(-3), apart = Math.max(...last) / Math.min(...last), learned = /^Dein Schwung ist gemerkt, \d,\d m\/s/.test(said); if (!learned) assert.match(said, /^Deine Würfe waren sehr verschieden schnell, zwischen \d,\d und \d,\d m\/s/);
       assert.ok(learned ? apart < 2.6 : apart > 1.9, `${last} ${said}`); if (learned) break; // Die Grenze ist 2,2, die Karte rundet.
     }

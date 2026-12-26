@@ -1,7 +1,8 @@
 // Aus Handpunkten werden Greifen, Halten und Werfen. Ohne Browser prüfbar. Strecken in Metern, Zeiten in Millisekunden.
 export const LOST = 900;   // so lange darf eine haltende Hand aus dem Bild sein
 const GONE = 110;          // so lange ohne Hand, dann ist sie weg. Ein, zwei verlorene Bilder sind normal
-const SWING = 0.45;        // m/s, langsamer ist es Fallenlassen, kein Wurf. Aus dem Handgelenk sind es etwa 0,8, aus dem Arm 1 bis 3
+const SWING = 0.6;         // m/s, langsamer ist es Fallenlassen, kein Wurf. Aus dem Handgelenk sind es etwa 0,8, aus dem Arm 1 bis 3
+const COARSE = 0.45;       // dasselbe unter etwa 11 Bildern je Sekunde: Dort verschwindet die Spitze eines kurzen Schwungs im Mittel
 const CHANGE = 0.28;       // so weit muss sich die Hand gegenüber eben öffnen oder schließen, 0 = Faust, 1 = flach
 const EARLY = 250;         // ms nach dem Griff
 const SINKS = 0.15;        // m/s abwärts, darüber lässt jemand den Arm sinken
@@ -32,11 +33,12 @@ export function motion(track, until, from = until) {
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j], time = (b.t - a.t) / 1000;
     // Nachbarbilder reichen ab 60 ms, sonst sähe eine Kamera mit 15 Bildern nur jedes zweite und ein kurzer fester Schwung verschwände im Mittel. Das letzte Paar darf kürzer sein, weil vor dem Loslassen manchmal nur zwei Bilder da sind.
-    if (time < (j + 1 === list.length ? 0.03 : j === i + 1 ? 0.06 : 0.08)) continue;
+    if (time < (list.length === 2 ? 0.03 : j === i + 1 ? 0.06 : 0.08)) continue;
     if (time > 0.16 && j > i + 1) break; // über eine Lücke hinweg zählt das Nachbarbild trotzdem
     const scale = (a.scale + b.scale) / 2, right = (b.x - a.x) / scale / time, up = (a.y - b.y) / scale / time, near = (a.far - b.far) / time;
     // Die Größe im Bild schwankt auch bei ruhiger Hand, darum zählt die Tiefe nur zusammen mit sichtbarer Bewegung.
     const rise = Math.max(up, 0), deep = Math.min(Math.max(near, 0), 2 * Math.hypot(right, up)), ahead = Math.hypot(rise, deep), speed = Math.hypot(right, ahead);
+    if (ahead < -1.5 * up) continue; // Geht es mehr nach unten als nach vorn, sinkt nur der Arm.
     if (speed >= 14) continue; // So schnell ist keine Hand, das ist eine Verwechslung.
     pace = Math.max(pace, Math.hypot(right, rise, deep / 2));
     if (!(best?.speed >= speed)) best = { right, ahead, speed };
@@ -80,9 +82,10 @@ export class Thrower {
     if (this.held || (this.hands.includes(last) && this.t - last.t < GONE)) return this.held ?? last;
     return this.hands.filter((h) => !h.missed).sort((a, b) => apart(a) - apart(b))[0];
   }
-  follow({ t, x, y, scale, far }) { this.track.push({ t, x, y, scale, far }); if (this.track.length > 40) this.track.shift(); }
+  // Beim Öffnen wirkt dieselbe Hand in den Raumpunkten um ein Viertel größer. Sobald die Finger aufgehen, gilt darum Größe und Abstand von davor.
+  follow({ t, x, y, scale, far, open, mark, next }) { const last = this.track.at(-1); let seen = t; if (last && t - last.seen < 300 && (next === 'open' || open > mark + 0.1)) ({ scale, far, seen } = last); this.track.push({ t, x, y, scale, far, seen }); if (this.track.length > 40) this.track.shift(); }
   let(swing, { x, y, deep } = this.held) {
-    return this.end(forward(swing, SWING) ? { type: 'throw', x, y, deep, home: this.held.home, right: swing.right, ahead: swing.ahead, speed: swing.pace } : { type: 'drop', slow: this.gap > 250 });
+    return this.end(forward(swing, this.gap > 90 ? COARSE : SWING) ? { type: 'throw', x, y, deep, home: this.held.home, right: swing.right, ahead: swing.ahead, speed: swing.pace } : { type: 'drop', slow: this.gap > 250 });
   }
   end(event) { this.held = null; return event; }
 
